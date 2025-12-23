@@ -1,0 +1,88 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-event-store
+      author: bikerental-system
+      comment: "Create event store table - the heart of event sourcing"
+      changes:
+        - createTable:
+            tableName: event_store
+            columns:
+              - column:
+                  name: event_id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: aggregate_id
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: aggregate_type
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_version
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_data
+                  type: JSONB
+                  constraints:
+                    nullable: false
+              - column:
+                  name: timestamp
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sequence_number
+                  type: BIGINT
+                  autoIncrement: true
+
+        - addUniqueConstraint:
+            tableName: event_store
+            columnNames: aggregate_id, event_version
+            constraintName: uk_aggregate_version
+
+        - createIndex:
+            indexName: idx_aggregate_events
+            tableName: event_store
+            columns:
+              - column:
+                  name: aggregate_id
+              - column:
+                  name: event_version
+
+        - createIndex:
+            indexName: idx_event_timestamp
+            tableName: event_store
+            columns:
+              - column:
+                  name: timestamp
+
+        - createIndex:
+            indexName: idx_event_type
+            tableName: event_store
+            columns:
+              - column:
+                  name: event_type
+
+        - createIndex:
+            indexName: idx_sequence_number
+            tableName: event_store
+            columns:
+              - column:
+                  name: sequence_number
+
+      rollback:
+        - dropTable:
+            tableName: event_store

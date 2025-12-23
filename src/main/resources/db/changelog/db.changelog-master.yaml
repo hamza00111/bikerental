@@ -1,0 +1,6 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/migrations/001-create-event-store.yaml
+  - include:
+      file: db/changelog/migrations/003-create-snapshots-table.yaml
+  # Note: Read models are now stored in MongoDB, not PostgreSQL

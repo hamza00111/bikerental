@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: bikerental
+
+  # PostgreSQL Configuration (Event Store ONLY - source of truth)
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bikerental
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  # JPA Configuration (minimal, only for event store management)
+  jpa:
+    hibernate:
+      ddl-auto: none  # Liquibase handles schema
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          lob:
+            non_contextual_creation: true
+
+  # MongoDB Configuration (Read Models ONLY - query side)
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/bikerental
+      auto-index-creation: true  # Automatically create indexes
+
+  # Liquibase Configuration (Event Store schema only)
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    enabled: true
+
+  # WebFlux Configuration
+  webflux:
+    base-path: /
+
+# Server Configuration
+server:
+  port: 8080
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.hsamid.bikerental: DEBUG
+    org.springframework.jdbc: DEBUG
+    liquibase: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Application-specific Configuration
+bikerental:
+  event-sourcing:
+    snapshot-threshold: 100  # Create snapshot every 100 events

@@ -1,0 +1,56 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-snapshots-table
+      author: bikerental-system
+      comment: "Create snapshots table for event sourcing optimization"
+      changes:
+        - createTable:
+            tableName: snapshots
+            columns:
+              - column:
+                  name: snapshot_id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: aggregate_id
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: aggregate_type
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sequence_number
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: snapshot_data
+                  type: JSONB
+                  constraints:
+                    nullable: false
+              - column:
+                  name: timestamp
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addUniqueConstraint:
+            tableName: snapshots
+            columnNames: aggregate_id, sequence_number
+            constraintName: uk_snapshot_aggregate_sequence
+
+        - createIndex:
+            indexName: idx_snapshot_aggregate
+            tableName: snapshots
+            columns:
+              - column:
+                  name: aggregate_id
+
+      rollback:
+        - dropTable:
+            tableName: snapshots
