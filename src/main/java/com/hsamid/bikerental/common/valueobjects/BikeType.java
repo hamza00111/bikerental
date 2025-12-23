@@ -1,8 +1,11 @@
 package com.hsamid.bikerental.common.valueobjects;
 
+import lombok.Getter;
+
 /**
  * Enum representing different types of bikes available for rental.
  */
+@Getter
 public enum BikeType {
     MOUNTAIN("Mountain Bike"),
     CITY("City Bike"),
@@ -15,7 +18,4 @@ public enum BikeType {
         this.displayName = displayName;
     }
 
-    public String getDisplayName() {
-        return displayName;
-    }
 }

@@ -1,19 +1,35 @@
+### Variables
+@baseUrl = http://localhost:8080
+@bikeId = bike-dcf137a2-a1f4-4074-9b01-fc1eba4fba4e
+
 ### Register a Bike (Command Side)
-POST http://localhost:8080/api/bikes
+POST {{baseUrl}}/api/bikes
 Content-Type: application/json
 
 {
-  "bikeType": "MOUNTAIN",
-  "latitude": 40.7128,
-  "longitude": -74.0060
+  "bikeType": "CITY",
+  "latitude": 30.1358,
+  "longitude": -54.2341
 }
 
-### Query All Bikes (Query Side)
-GET http://localhost:8080/api/bikes
+> {%
+    client.global.set("bikeId", response.body.bikeId);
+%}
 
-### Query Specific Bike by ID
-GET http://localhost:8080/api/bikes/bike-55abbc08-a5b9-41d6-bb28-c750e598553b
+### Query All Bikes (Query Side)
+GET {{baseUrl}}/api/bikes
+
+### Query Specific Bike by ID (Query Side)
+GET {{baseUrl}}/api/bikes/{{bikeId}}
 
 ### Mark for Maintenance (Command Side)
-PUT http://localhost:8080/api/bikes/api/bikes/bike-55abbc08-a5b9-41d6-bb28-c750e598553b/maintenance
+PUT {{baseUrl}}/api/bikes/{{bikeId}}/maintenance
+Content-Type: application/x-www-form-urlencoded
+
+### Complete Maintenance (Command Side)
+PUT {{baseUrl}}/api/bikes/{{bikeId}}/complete-maintenance
+Content-Type: application/x-www-form-urlencoded
+
+### Retire (Command Side)
+DELETE {{baseUrl}}/api/bikes/{{bikeId}}/retire
 Content-Type: application/x-www-form-urlencoded

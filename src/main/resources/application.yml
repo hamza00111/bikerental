@@ -41,6 +41,11 @@ spring:
   webflux:
     base-path: /
 
+  # Enable RFC 7807 Problem Details for better error responses
+  mvc:
+    problemdetails:
+      enabled: true
+
 # Server Configuration
 server:
   port: 8080

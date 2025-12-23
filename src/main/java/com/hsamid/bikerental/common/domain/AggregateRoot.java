@@ -1,7 +1,6 @@
 package com.hsamid.bikerental.common.domain;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -80,7 +79,6 @@ public abstract class AggregateRoot {
      */
     protected abstract void apply(DomainEvent event);
 
-    // Getters and setters
 
     public String getAggregateId() {
         return aggregateId;
