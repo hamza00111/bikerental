@@ -1,4 +1,4 @@
-package com.hsamid.bikerental.bike.query.eventbus;
+package com.hsamid.bikerental.common.messaging;
 
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import org.slf4j.Logger;

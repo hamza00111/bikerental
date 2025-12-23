@@ -13,16 +13,6 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
  * Read model for Bike queries stored in MongoDB.
- * This is a denormalized view optimized for reading, NOT the source of truth.
- * The event store (PostgreSQL) is the source of truth.
- *
- * MongoDB is ideal for read models because:
- * - Document-based storage matches denormalized projections
- * - Flexible schema for evolving read models
- * - Fast queries with indexes
- * - Geospatial queries for location-based searches
- *
- * This model is updated by the BikeProjection when events are published.
  */
 @Document(collection = "bikes")
 @CompoundIndex(name = "location_idx", def = "{'latitude': 1, 'longitude': 1}")

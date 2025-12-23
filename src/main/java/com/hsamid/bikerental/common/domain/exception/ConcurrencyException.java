@@ -1,4 +1,4 @@
-package com.hsamid.bikerental.bike.command.infrastructure.eventstore;
+package com.hsamid.bikerental.common.domain.exception;
 
 /**
  * Exception thrown when optimistic locking fails.
@@ -7,9 +7,5 @@ package com.hsamid.bikerental.bike.command.infrastructure.eventstore;
 public class ConcurrencyException extends RuntimeException {
     public ConcurrencyException(String message) {
         super(message);
-    }
-
-    public ConcurrencyException(String message, Throwable cause) {
-        super(message, cause);
     }
 }

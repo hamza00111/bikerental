@@ -8,7 +8,7 @@ import com.hsamid.bikerental.bike.command.domain.commands.RetireBikeCommand;
 import com.hsamid.bikerental.bike.command.domain.exception.BikeAlreadyExistsException;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
-import com.hsamid.bikerental.bike.query.eventbus.EventBus;
+import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.common.domain.EventStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

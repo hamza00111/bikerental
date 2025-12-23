@@ -1,17 +1,12 @@
 package com.hsamid.bikerental.common.domain;
 
-import com.hsamid.bikerental.bike.command.infrastructure.eventstore.ConcurrencyException;
+import com.hsamid.bikerental.common.domain.exception.ConcurrencyException;
 
 import java.util.List;
 
 /**
  * Event Store interface for persisting and retrieving domain events.
  * This is the core of event sourcing - all aggregate state changes are stored as events.
- *
- * Key principles:
- * - Append-only: Events are never updated or deleted
- * - Optimistic locking: expectedVersion prevents concurrent modification
- * - Event streams: Each aggregate has its own stream of events
  */
 public interface EventStore {
 

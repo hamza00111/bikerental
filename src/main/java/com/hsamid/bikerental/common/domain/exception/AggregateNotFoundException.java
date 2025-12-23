@@ -1,9 +1,12 @@
 package com.hsamid.bikerental.common.domain.exception;
 
+import lombok.Getter;
+
 /**
  * Thrown when trying to operate on an aggregate that doesn't exist.
  * Results in HTTP 404 Not Found.
  */
+@Getter
 public class AggregateNotFoundException extends RuntimeException {
     private final String aggregateId;
     private final String aggregateType;
@@ -14,11 +17,4 @@ public class AggregateNotFoundException extends RuntimeException {
         this.aggregateType = aggregateType;
     }
 
-    public String getAggregateId() {
-        return aggregateId;
-    }
-
-    public String getAggregateType() {
-        return aggregateType;
-    }
 }

@@ -11,8 +11,8 @@ import com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent;
 import com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent;
 import com.hsamid.bikerental.bike.command.domain.exception.BikeAlreadyExistsException;
 import com.hsamid.bikerental.bike.command.domain.exception.InvalidBikeStateException;
-import com.hsamid.bikerental.bike.query.eventbus.EventBus;
-import com.hsamid.bikerental.bike.query.eventbus.EventHandler;
+import com.hsamid.bikerental.common.messaging.EventBus;
+import com.hsamid.bikerental.common.messaging.EventHandler;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
@@ -24,15 +24,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/**
- * Fixture-based tests for BikeCommandHandler following Axon Framework patterns.
- *
- * This uses a custom fixture pattern similar to Axon's AggregateTestFixture:
- * - givenNoPriorActivity() / given(...events...)
- * - when(command)
- * - expectEvents(...events...)
- * - expectException(exceptionClass)
- */
 @DisplayName("BikeCommandHandler Fixture Tests")
 class BikeCommandHandlerTest {
 
@@ -251,16 +242,10 @@ class BikeCommandHandlerTest {
         }
     }
 
-    // ========== Fixture Builder (Axon-style) ==========
-
     private BikeCommandHandlerFixture fixture() {
         return new BikeCommandHandlerFixture();
     }
 
-    /**
-     * Custom test fixture following Axon Framework's fluent API pattern.
-     * Provides Given-When-Then testing for command handlers.
-     */
     private static class BikeCommandHandlerFixture {
         private final InMemoryEventStore eventStore = new InMemoryEventStore();
         private final InMemoryEventBus eventBus = new InMemoryEventBus();
@@ -350,14 +335,13 @@ class BikeCommandHandlerTest {
                     );
                 }
 
-                // Compare event contents based on type
                 compareEvents(expected, actual);
             }
 
             return this;
         }
 
-        BikeCommandHandlerFixture expectException(Class<? extends Exception> exceptionClass) {
+        void expectException(Class<? extends Exception> exceptionClass) {
             if (caughtException == null) {
                 throw new AssertionError("Expected exception " + exceptionClass.getSimpleName() + " but none was thrown");
             }
@@ -372,10 +356,9 @@ class BikeCommandHandlerTest {
                 );
             }
 
-            return this;
         }
 
-        BikeCommandHandlerFixture expectVersion(long expectedVersion) {
+        void expectVersion(long expectedVersion) {
             Long actualVersion = eventStore.getLastSavedVersion(aggregateId);
             if (actualVersion == null) {
                 throw new AssertionError("No version recorded for aggregate " + aggregateId);
@@ -385,7 +368,6 @@ class BikeCommandHandlerTest {
                         String.format("Expected version %d but got %d", expectedVersion, actualVersion)
                 );
             }
-            return this;
         }
 
         private void compareEvents(DomainEvent expected, DomainEvent actual) {
@@ -422,7 +404,6 @@ class BikeCommandHandlerTest {
         }
     }
 
-    // ========== Test Doubles ==========
 
     /**
      * In-memory implementation of EventStore for testing.

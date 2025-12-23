@@ -1,10 +1,12 @@
 package com.hsamid.bikerental.bike.command.domain.exception;
 
 import com.hsamid.bikerental.common.domain.exception.BusinessException;
+import lombok.Getter;
 
 /**
  * Thrown when trying to register a bike that already exists.
  */
+@Getter
 public class BikeAlreadyExistsException extends BusinessException {
     private final String bikeId;
 
@@ -18,7 +20,4 @@ public class BikeAlreadyExistsException extends BusinessException {
         return "BIKE_ALREADY_EXISTS";
     }
 
-    public String getBikeId() {
-        return bikeId;
-    }
 }

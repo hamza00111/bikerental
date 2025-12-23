@@ -4,16 +4,6 @@ import com.hsamid.bikerental.common.domain.Command;
 
 /**
  * Sealed interface for all bike-related commands.
- *
- * The permits clause ensures compile-time exhaustiveness checking -
- * if you add a new bike command, the compiler will force you to handle it
- * in the CommandBus dispatcher.
- *
- * Benefits:
- * - Compiler errors if new command not handled in PatternMatchingCommandBus
- * - Impossible to forget to wire a command handler
- * - No manual registration needed
- * - Better IDE support for refactoring
  */
 public sealed interface BikeCommand extends Command
     permits

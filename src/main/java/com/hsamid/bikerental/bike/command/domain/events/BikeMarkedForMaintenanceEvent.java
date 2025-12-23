@@ -8,12 +8,6 @@ import java.time.LocalDateTime;
 
 /**
  * Event indicating that a bike has been marked for maintenance.
- *
- * IMPORTANT: This must be declared as 'final' because it extends a sealed class.
- *
- * Jackson Deserialization:
- * - @JsonCreator tells Jackson which constructor to use when loading from event store
- * - @JsonProperty maps JSON fields to constructor parameters
  */
 @Getter
 public final class BikeMarkedForMaintenanceEvent extends BikeEvent {

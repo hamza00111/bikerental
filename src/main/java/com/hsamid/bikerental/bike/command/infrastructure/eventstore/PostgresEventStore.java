@@ -3,6 +3,7 @@ package com.hsamid.bikerental.bike.command.infrastructure.eventstore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
+import com.hsamid.bikerental.common.domain.exception.ConcurrencyException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;

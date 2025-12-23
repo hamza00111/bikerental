@@ -3,7 +3,8 @@ package com.hsamid.bikerental.bike.query.config;
 import com.hsamid.bikerental.bike.command.domain.events.BikeMaintenanceCompletedEvent;
 import com.hsamid.bikerental.bike.command.domain.events.BikeMarkedForMaintenanceEvent;
 import com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent;
-import com.hsamid.bikerental.bike.query.eventbus.EventBus;
+import com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent;
+import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.bike.query.projections.BikeProjection;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
@@ -39,6 +40,7 @@ public class EventHandlerConfiguration {
         eventBus.subscribe(BikeRegisteredEvent.class, bikeProjection);
         eventBus.subscribe(BikeMarkedForMaintenanceEvent.class, bikeProjection);
         eventBus.subscribe(BikeMaintenanceCompletedEvent.class, bikeProjection);
+        eventBus.subscribe(BikeRetiredEvent.class, bikeProjection);
 
         log.info("Event handlers registered successfully");
     }

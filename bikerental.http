@@ -1,20 +1,18 @@
 ### Variables
 @baseUrl = http://localhost:8080
-@bikeId = bike-dcf137a2-a1f4-4074-9b01-fc1eba4fba4e
+@bikeId = bike-0d956105-4f87-4fa3-af6d-0c49524abb27
+
 
 ### Register a Bike (Command Side)
 POST {{baseUrl}}/api/bikes
 Content-Type: application/json
 
 {
+  "bikeId": "{{bikeId}}",
   "bikeType": "CITY",
   "latitude": 30.1358,
   "longitude": -54.2341
 }
-
-> {%
-    client.global.set("bikeId", response.body.bikeId);
-%}
 
 ### Query All Bikes (Query Side)
 GET {{baseUrl}}/api/bikes

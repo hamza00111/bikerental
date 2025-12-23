@@ -9,13 +9,6 @@ import java.util.List;
 
 /**
  * MongoDB repository for querying bike read models.
- * Provides optimized queries for the query side of CQRS.
- *
- * MongoDB is perfect for read models because:
- * - Fast document-based queries
- * - Built-in geospatial queries
- * - Flexible indexing
- * - Horizontal scaling
  */
 @Repository
 public interface BikeReadRepository extends MongoRepository<BikeReadModel, String> {

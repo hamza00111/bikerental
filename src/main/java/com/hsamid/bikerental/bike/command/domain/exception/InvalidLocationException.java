@@ -1,10 +1,12 @@
 package com.hsamid.bikerental.bike.command.domain.exception;
 
 import com.hsamid.bikerental.common.domain.exception.BusinessException;
+import lombok.Getter;
 
 /**
  * Thrown when location coordinates are invalid.
  */
+@Getter
 public class InvalidLocationException extends BusinessException {
     private final double latitude;
     private final double longitude;
@@ -20,11 +22,4 @@ public class InvalidLocationException extends BusinessException {
         return "INVALID_LOCATION";
     }
 
-    public double getLatitude() {
-        return latitude;
-    }
-
-    public double getLongitude() {
-        return longitude;
-    }
 }

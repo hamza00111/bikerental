@@ -10,14 +10,6 @@ import java.time.LocalDateTime;
 
 /**
  * Event indicating that a new bike has been registered in the system.
- * This is a fact that has happened in the domain.
- *
- * IMPORTANT: This must be declared as 'final' because it extends a sealed class.
- *
- * Jackson Deserialization:
- * - @JsonCreator tells Jackson which constructor to use when loading from event store
- * - @JsonProperty maps JSON fields to constructor parameters
- * - This ensures events can be reconstructed from the event store
  */
 @Getter
 public final class BikeRegisteredEvent extends BikeEvent {

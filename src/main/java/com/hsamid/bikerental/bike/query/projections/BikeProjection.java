@@ -6,7 +6,7 @@ import com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent;
 import com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.valueobjects.BikeStatus;
-import com.hsamid.bikerental.bike.query.eventbus.EventHandler;
+import com.hsamid.bikerental.common.messaging.EventHandler;
 import com.hsamid.bikerental.bike.query.readmodel.BikeReadModel;
 import com.hsamid.bikerental.bike.query.readmodel.BikeReadRepository;
 import org.slf4j.Logger;
@@ -58,8 +58,8 @@ public class BikeProjection implements EventHandler {
         BikeReadModel readModel = BikeReadModel.builder()
                 .bikeId(event.getBikeId())
                 .bikeType(event.getBikeType())
-                .latitude(event.getLocation().getLatitude())
-                .longitude(event.getLocation().getLongitude())
+                .latitude(event.getLocation().latitude())
+                .longitude(event.getLocation().longitude())
                 .status(BikeStatus.AVAILABLE)
                 .totalRentals(0)
                 .build();

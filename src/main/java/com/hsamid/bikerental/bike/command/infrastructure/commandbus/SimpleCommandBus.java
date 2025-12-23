@@ -1,6 +1,7 @@
 package com.hsamid.bikerental.bike.command.infrastructure.commandbus;
 
 import com.hsamid.bikerental.bike.command.application.BikeCommandHandler;
+import com.hsamid.bikerental.bike.command.application.CommandBus;
 import com.hsamid.bikerental.bike.command.domain.commands.*;
 import com.hsamid.bikerental.common.domain.Command;
 import org.slf4j.Logger;
@@ -11,9 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * CommandBus implementation using Java 21 pattern matching with sealed types.
- *
- * Marked as @Primary to be the default CommandBus bean when multiple implementations exist.
- * This replaces the old SimpleCommandBus with manual registration.
  */
 @Component
 @Primary
@@ -45,10 +43,11 @@ public class SimpleCommandBus implements CommandBus {
     public <T extends Command> void dispatch(T command) {
         log.info("Dispatching command: {}", command.getClass().getSimpleName());
 
-        switch (command) {
-            case BikeCommand bikeCommand -> dispatchBikeCommand(bikeCommand);
-            default -> throw new UnsupportedOperationException(
-                "No handler registered for command type: " + command.getClass().getName()
+        if (command instanceof BikeCommand bikeCommand) {
+            dispatchBikeCommand(bikeCommand);
+        } else {
+            throw new UnsupportedOperationException(
+                    "No handler registered for command type: " + command.getClass().getName()
             );
         }
 

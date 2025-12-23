@@ -1,20 +1,18 @@
 package com.hsamid.bikerental.common.domain;
 
+import lombok.Getter;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Base class for all aggregates in the system.
  * Implements event sourcing pattern where aggregate state is derived from events.
- *
- * Key concepts:
- * - Aggregates are never saved directly, only their events are persisted
- * - State is reconstructed by replaying events from the event store
- * - New events are tracked as "uncommitted" until persisted
- * - Version number is used for optimistic locking
  */
 public abstract class AggregateRoot {
+
     private String aggregateId;
+    @Getter
     private long version = -1;
     private final List<DomainEvent> uncommittedEvents = new ArrayList<>();
 
@@ -80,19 +78,8 @@ public abstract class AggregateRoot {
     protected abstract void apply(DomainEvent event);
 
 
-    public String getAggregateId() {
-        return aggregateId;
-    }
-
     protected void setAggregateId(String aggregateId) {
         this.aggregateId = aggregateId;
     }
 
-    public long getVersion() {
-        return version;
-    }
-
-    protected void setVersion(long version) {
-        this.version = version;
-    }
 }

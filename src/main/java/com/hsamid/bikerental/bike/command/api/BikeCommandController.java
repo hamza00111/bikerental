@@ -1,14 +1,17 @@
 package com.hsamid.bikerental.bike.command.api;
 
+import com.hsamid.bikerental.bike.command.application.CommandBus;
 import com.hsamid.bikerental.bike.command.domain.commands.CompleteBikeMaintenanceCommand;
 import com.hsamid.bikerental.bike.command.domain.commands.MarkBikeForMaintenanceCommand;
 import com.hsamid.bikerental.bike.command.domain.commands.RegisterBikeCommand;
 import com.hsamid.bikerental.bike.command.domain.commands.RetireBikeCommand;
 import com.hsamid.bikerental.common.valueobjects.BikeType;
 import com.hsamid.bikerental.common.valueobjects.Location;
-import com.hsamid.bikerental.bike.command.infrastructure.commandbus.CommandBus;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -16,14 +19,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
-
 /**
  * REST controller for bike commands (write operations).
- * Follows CQRS pattern - only handles commands, not queries.
- *
- * Uses Bean Validation (@Valid, @NotNull, etc.) to validate requests.
- * Validation errors are handled by GlobalExceptionHandler and return 400 Bad Request.
  */
 @RestController
 @RequestMapping("/api/bikes")
