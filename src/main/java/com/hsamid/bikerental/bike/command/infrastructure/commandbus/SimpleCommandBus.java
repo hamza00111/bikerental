@@ -4,6 +4,7 @@ import com.hsamid.bikerental.bike.command.application.BikeCommandHandler;
 import com.hsamid.bikerental.bike.command.application.CommandBus;
 import com.hsamid.bikerental.bike.command.domain.commands.*;
 import com.hsamid.bikerental.common.domain.Command;
+import com.hsamid.bikerental.common.messaging.EventContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Primary;
@@ -27,31 +28,47 @@ public class SimpleCommandBus implements CommandBus {
 
     /**
      * Dispatch a command to its handler using pattern matching.
-     * With sealed BikeCommand, the compiler guarantees all bike command types are handled.
-     *
-     * All exceptions propagate to GlobalExceptionHandler which handles:
-     * - BusinessException → 422 Unprocessable Entity
-     * - AggregateNotFoundException → 404 Not Found
-     * - IllegalArgumentException → 400 Bad Request
-     * - Exception → 500 Internal Server Error
-     *
      * @param command The command to dispatch
      * @param <T>     The command type
      */
     @Override
     @Transactional
     public <T extends Command> void dispatch(T command) {
-        log.info("Dispatching command: {}", command.getClass().getSimpleName());
+        try {
+            String correlationId = command.getCorrelationId();
+            if (correlationId == null) {
+                throw new IllegalArgumentException(
+                        "Command must have a correlationId. " +
+                        "REST controllers should extract from X-Correlation-ID header or generate. " +
+                        "Event handlers should use the causing event's correlationId."
+                );
+            }
+            command.validate();
+            EventContext.setCorrelationId(correlationId);
 
-        if (command instanceof BikeCommand bikeCommand) {
-            dispatchBikeCommand(bikeCommand);
-        } else {
-            throw new UnsupportedOperationException(
-                    "No handler registered for command type: " + command.getClass().getName()
-            );
+            String causationId = command.getCausationId();
+            EventContext.setCausationId(causationId);  // null is okay
+
+            log.info("Dispatching command: {} [correlationId={}, causationId={}]",
+                    command.getClass().getSimpleName(),
+                    correlationId,
+                    causationId != null ? causationId : "none");
+
+            if (command instanceof BikeCommand bikeCommand) {
+                dispatchBikeCommand(bikeCommand);
+            } else {
+                throw new UnsupportedOperationException(
+                        "No handler registered for command type: " + command.getClass().getName()
+                );
+            }
+
+            log.info("Successfully handled command: {} [correlationId={}, causationId={}]",
+                    command.getClass().getSimpleName(),
+                    correlationId,
+                    causationId != null ? causationId : "none");
+        } finally {
+            EventContext.clear();
         }
-
-        log.info("Successfully handled command: {}", command.getClass().getSimpleName());
     }
 
     /**
@@ -67,6 +84,7 @@ public class SimpleCommandBus implements CommandBus {
             case MarkBikeForMaintenanceCommand cmd -> bikeHandler.handleMarkForMaintenance(cmd);
             case CompleteBikeMaintenanceCommand cmd -> bikeHandler.handleCompleteMaintenance(cmd);
             case RetireBikeCommand cmd -> bikeHandler.handleRetireBikeCommand(cmd);
+            case UpdateBikeLocationCommand cmd -> bikeHandler.handleUpdateBikeLocation(cmd);
         }
     }
 }

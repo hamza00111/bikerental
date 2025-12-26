@@ -1,9 +1,6 @@
 package com.hsamid.bikerental.bike.query.config;
 
-import com.hsamid.bikerental.bike.command.domain.events.BikeMaintenanceCompletedEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeMarkedForMaintenanceEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent;
+import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.bike.query.projections.BikeProjection;
 import jakarta.annotation.PostConstruct;
@@ -38,6 +35,7 @@ public class EventHandlerConfiguration {
 
         // Register Bike event handlers
         eventBus.subscribe(BikeRegisteredEvent.class, bikeProjection);
+        eventBus.subscribe(BikeLocationUpdatedEvent.class, bikeProjection);
         eventBus.subscribe(BikeMarkedForMaintenanceEvent.class, bikeProjection);
         eventBus.subscribe(BikeMaintenanceCompletedEvent.class, bikeProjection);
         eventBus.subscribe(BikeRetiredEvent.class, bikeProjection);

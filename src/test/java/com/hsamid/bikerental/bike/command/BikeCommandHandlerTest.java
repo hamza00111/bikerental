@@ -5,10 +5,8 @@ import com.hsamid.bikerental.bike.command.domain.commands.CompleteBikeMaintenanc
 import com.hsamid.bikerental.bike.command.domain.commands.MarkBikeForMaintenanceCommand;
 import com.hsamid.bikerental.bike.command.domain.commands.RegisterBikeCommand;
 import com.hsamid.bikerental.bike.command.domain.commands.RetireBikeCommand;
-import com.hsamid.bikerental.bike.command.domain.events.BikeMaintenanceCompletedEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeMarkedForMaintenanceEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent;
+import com.hsamid.bikerental.bike.command.domain.commands.UpdateBikeLocationCommand;
+import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.bike.command.domain.exception.BikeAlreadyExistsException;
 import com.hsamid.bikerental.bike.command.domain.exception.InvalidBikeStateException;
 import com.hsamid.bikerental.common.messaging.EventBus;
@@ -23,6 +21,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 @DisplayName("BikeCommandHandler Fixture Tests")
 class BikeCommandHandlerTest {
@@ -30,6 +29,7 @@ class BikeCommandHandlerTest {
     private static final String BIKE_ID = "bikeId-1234";
     private static final BikeType CITY_BIKE = BikeType.CITY;
     private static final Location AMSTERDAM = new Location(52.3676, 4.9041);
+    private static final UUID CORRELATION_ID = UUID.randomUUID();
 
     @Nested
     @DisplayName("Register Bike")
@@ -40,7 +40,7 @@ class BikeCommandHandlerTest {
         void canRegisterBike() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM));
         }
 
@@ -49,7 +49,7 @@ class BikeCommandHandlerTest {
         void cannotRegisterBikeTwice() {
             fixture()
                     .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
-                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
                     .expectException(BikeAlreadyExistsException.class);
         }
 
@@ -58,7 +58,7 @@ class BikeCommandHandlerTest {
         void cannotRegisterBikeWithNullId() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterBikeCommand(null, CITY_BIKE, AMSTERDAM))
+                    .when(new RegisterBikeCommand(null, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
                     .expectException(IllegalArgumentException.class);
         }
 
@@ -67,7 +67,7 @@ class BikeCommandHandlerTest {
         void cannotRegisterBikeWithNullType() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterBikeCommand(BIKE_ID, null, AMSTERDAM))
+                    .when(new RegisterBikeCommand(BIKE_ID, null, AMSTERDAM, CORRELATION_ID.toString(), null))
                     .expectException(IllegalArgumentException.class);
         }
     }
@@ -81,7 +81,7 @@ class BikeCommandHandlerTest {
         void canMarkAvailableBikeForMaintenance() {
             fixture()
                     .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
-                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID))
+                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeMarkedForMaintenanceEvent(BIKE_ID));
         }
 
@@ -90,7 +90,7 @@ class BikeCommandHandlerTest {
         void cannotMarkNonExistentBikeForMaintenance() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID))
+                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectException(AggregateNotFoundException.class);
         }
 
@@ -102,7 +102,7 @@ class BikeCommandHandlerTest {
                             new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
                             new BikeMarkedForMaintenanceEvent(BIKE_ID)
                     )
-                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID))
+                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectException(InvalidBikeStateException.class);
         }
 
@@ -114,7 +114,7 @@ class BikeCommandHandlerTest {
                             new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
                             new BikeRetiredEvent(BIKE_ID)
                     )
-                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID))
+                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectException(InvalidBikeStateException.class);
         }
     }
@@ -131,7 +131,7 @@ class BikeCommandHandlerTest {
                             new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
                             new BikeMarkedForMaintenanceEvent(BIKE_ID)
                     )
-                    .when(new CompleteBikeMaintenanceCommand(BIKE_ID))
+                    .when(new CompleteBikeMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeMaintenanceCompletedEvent(BIKE_ID));
         }
 
@@ -140,7 +140,7 @@ class BikeCommandHandlerTest {
         void cannotCompleteMaintenanceForNonExistentBike() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new CompleteBikeMaintenanceCommand(BIKE_ID))
+                    .when(new CompleteBikeMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectException(AggregateNotFoundException.class);
         }
 
@@ -149,7 +149,7 @@ class BikeCommandHandlerTest {
         void cannotCompleteMaintenanceForAvailableBike() {
             fixture()
                     .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
-                    .when(new CompleteBikeMaintenanceCommand(BIKE_ID))
+                    .when(new CompleteBikeMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectException(InvalidBikeStateException.class);
         }
 
@@ -161,7 +161,7 @@ class BikeCommandHandlerTest {
                             new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
                             new BikeRetiredEvent(BIKE_ID)
                     )
-                    .when(new CompleteBikeMaintenanceCommand(BIKE_ID))
+                    .when(new CompleteBikeMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectException(InvalidBikeStateException.class);
         }
     }
@@ -175,7 +175,7 @@ class BikeCommandHandlerTest {
         void canRetireAvailableBike() {
             fixture()
                     .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
-                    .when(new RetireBikeCommand(BIKE_ID))
+                    .when(new RetireBikeCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeRetiredEvent(BIKE_ID));
         }
 
@@ -187,7 +187,7 @@ class BikeCommandHandlerTest {
                             new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
                             new BikeMarkedForMaintenanceEvent(BIKE_ID)
                     )
-                    .when(new RetireBikeCommand(BIKE_ID))
+                    .when(new RetireBikeCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeRetiredEvent(BIKE_ID));
         }
 
@@ -196,7 +196,7 @@ class BikeCommandHandlerTest {
         void cannotRetireNonExistentBike() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RetireBikeCommand(BIKE_ID))
+                    .when(new RetireBikeCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectException(AggregateNotFoundException.class);
         }
 
@@ -208,8 +208,64 @@ class BikeCommandHandlerTest {
                             new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
                             new BikeRetiredEvent(BIKE_ID)
                     )
-                    .when(new RetireBikeCommand(BIKE_ID))
+                    .when(new RetireBikeCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectException(InvalidBikeStateException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Update Bike Location")
+    class UpdateBikeLocation {
+
+        @Test
+        @DisplayName("Given available bike, when UpdateBikeLocationCommand, then BikeLocationUpdatedEvent")
+        void canUpdateLocationForAvailableBike() {
+            fixture()
+                    .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .when(new UpdateBikeLocationCommand(BIKE_ID, 4.9041, 52.3676, CORRELATION_ID.toString(), null))
+                    .expectEvents(new BikeLocationUpdatedEvent(BIKE_ID, 4.9041, 52.3676));
+        }
+
+        @Test
+        @DisplayName("Given bike in maintenance, when UpdateBikeLocationCommand, then BikeLocationUpdatedEvent")
+        void canUpdateLocationForBikeInMaintenance() {
+            fixture()
+                    .given(
+                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            new BikeMarkedForMaintenanceEvent(BIKE_ID)
+                    )
+                    .when(new UpdateBikeLocationCommand(BIKE_ID, 5.0, 53.0, CORRELATION_ID.toString(), null))
+                    .expectEvents(new BikeLocationUpdatedEvent(BIKE_ID, 5.0, 53.0));
+        }
+
+        @Test
+        @DisplayName("Given no bike, when UpdateBikeLocationCommand, then AggregateNotFoundException")
+        void cannotUpdateLocationForNonExistentBike() {
+            fixture()
+                    .givenNoPriorActivity()
+                    .when(new UpdateBikeLocationCommand(BIKE_ID, 4.9041, 52.3676, CORRELATION_ID.toString(), null))
+                    .expectException(AggregateNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("Given retired bike, when UpdateBikeLocationCommand, then InvalidBikeStateException")
+        void cannotUpdateLocationForRetiredBike() {
+            fixture()
+                    .given(
+                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            new BikeRetiredEvent(BIKE_ID)
+                    )
+                    .when(new UpdateBikeLocationCommand(BIKE_ID, 4.9041, 52.3676, CORRELATION_ID.toString(), null))
+                    .expectException(InvalidBikeStateException.class);
+        }
+
+        @Test
+        @DisplayName("Given null bikeId, when UpdateBikeLocationCommand, then IllegalArgumentException")
+        void cannotUpdateLocationWithNullBikeId() {
+            fixture()
+                    .givenNoPriorActivity()
+                    .when(new UpdateBikeLocationCommand(null, 4.9041, 52.3676, CORRELATION_ID.toString(), null))
+                    .expectException(IllegalArgumentException.class);
         }
     }
 
@@ -226,7 +282,7 @@ class BikeCommandHandlerTest {
                             new BikeMarkedForMaintenanceEvent(BIKE_ID),
                             new BikeMaintenanceCompletedEvent(BIKE_ID)
                     )
-                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID))
+                    .when(new MarkBikeForMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeMarkedForMaintenanceEvent(BIKE_ID))
                     .expectVersion(2);
         }
@@ -236,7 +292,7 @@ class BikeCommandHandlerTest {
         void usesMinusOneVersionForNewAggregate() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
                     .expectVersion(-1);
         }
@@ -252,7 +308,6 @@ class BikeCommandHandlerTest {
         private final BikeCommandHandler commandHandler = new BikeCommandHandler(eventStore, eventBus);
 
         private String aggregateId;
-        private Object command;
         private Exception caughtException;
 
         BikeCommandHandlerFixture givenNoPriorActivity() {
@@ -271,6 +326,8 @@ class BikeCommandHandlerTest {
                     this.aggregateId = completedEvent.getBikeId();
                 } else if (events[0] instanceof BikeRetiredEvent retiredEvent) {
                     this.aggregateId = retiredEvent.getBikeId();
+                } else if (events[0] instanceof BikeLocationUpdatedEvent locationUpdatedEvent) {
+                    this.aggregateId = locationUpdatedEvent.getBikeId();
                 }
 
                 eventStore.givenEvents(aggregateId, List.of(events));
@@ -280,7 +337,6 @@ class BikeCommandHandlerTest {
         }
 
         BikeCommandHandlerFixture when(Object command) {
-            this.command = command;
             this.caughtException = null;
 
             try {
@@ -288,6 +344,10 @@ class BikeCommandHandlerTest {
                     case RegisterBikeCommand cmd -> {
                         this.aggregateId = cmd.bikeId();
                         commandHandler.handleRegisterBike(cmd);
+                    }
+                    case UpdateBikeLocationCommand cmd -> {
+                        this.aggregateId = cmd.bikeId();
+                        commandHandler.handleUpdateBikeLocation(cmd);
                     }
                     case MarkBikeForMaintenanceCommand cmd -> {
                         this.aggregateId = cmd.bikeId();
@@ -377,6 +437,12 @@ class BikeCommandHandlerTest {
                     assertEqual("bikeId", exp.getBikeId(), act.getBikeId());
                     assertEqual("bikeType", exp.getBikeType(), act.getBikeType());
                     assertEqual("location", exp.getLocation(), act.getLocation());
+                }
+                case BikeLocationUpdatedEvent exp -> {
+                    BikeLocationUpdatedEvent act = (BikeLocationUpdatedEvent) actual;
+                    assertEqual("bikeId", exp.getBikeId(), act.getBikeId());
+                    assertEqual("latitude", exp.getLatitude(), act.getLatitude());
+                    assertEqual("longitude", exp.getLongitude(), act.getLongitude());
                 }
                 case BikeMarkedForMaintenanceEvent exp -> {
                     BikeMarkedForMaintenanceEvent act = (BikeMarkedForMaintenanceEvent) actual;

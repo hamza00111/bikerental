@@ -1,39 +1,87 @@
+version: '3.8'
+
 services:
-  # PostgreSQL - Event Store (Source of Truth)
-  postgres:
-    image: postgres:16-alpine
-    container_name: bikerental-postgres
-    environment:
-      POSTGRES_DB: bikerental
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+  # Zookeeper - Required by Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    hostname: zookeeper
+    container_name: zookeeper
     ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
     networks:
       - bikerental-network
 
-  # MongoDB - Read Models (Query Side)
-  mongodb:
-    image: mongo:7-jammy
-    container_name: bikerental-mongodb
+  # Kafka Broker
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    hostname: kafka
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "9101:9101"
     environment:
-      MONGO_INITDB_DATABASE: bikerental
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_JMX_PORT: 9101
+      KAFKA_JMX_HOSTNAME: localhost
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+    networks:
+      - bikerental-network
+
+  # Confluent Schema Registry
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.5.0
+    hostname: schema-registry
+    container_name: schema-registry
+    depends_on:
+      - kafka
+    ports:
+      - "8081:8081"
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      KAFKASTORE_BOOTSTRAP_SERVERS: 'kafka:29092'
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+    networks:
+      - bikerental-network
+
+  # PostgreSQL - Event Store
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: bikerental
+      POSTGRES_PASSWORD: bikerental
+      POSTGRES_DB: bikerental
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - bikerental-network
+
+  # MongoDB - Read Models
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
     ports:
       - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: bikerental
+      MONGO_INITDB_ROOT_PASSWORD: bikerental
+      MONGO_INITDB_DATABASE: bikerental
     volumes:
-      - mongodb_data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - mongo-data:/data/db
     networks:
       - bikerental-network
 
@@ -42,7 +90,5 @@ networks:
     driver: bridge
 
 volumes:
-  postgres_data:
-    driver: local
-  mongodb_data:
-    driver: local
+  postgres-data:
+  mongo-data:

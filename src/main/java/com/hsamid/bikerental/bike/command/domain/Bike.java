@@ -1,9 +1,6 @@
 package com.hsamid.bikerental.bike.command.domain;
 
-import com.hsamid.bikerental.bike.command.domain.events.BikeMaintenanceCompletedEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeMarkedForMaintenanceEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent;
+import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.bike.command.domain.exception.InvalidBikeStateException;
 import com.hsamid.bikerental.common.domain.AggregateRoot;
 import com.hsamid.bikerental.common.domain.DomainEvent;
@@ -11,6 +8,9 @@ import com.hsamid.bikerental.common.valueobjects.BikeStatus;
 import com.hsamid.bikerental.common.valueobjects.BikeType;
 import com.hsamid.bikerental.common.valueobjects.Location;
 import lombok.Getter;
+
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Bike Aggregate Root.
@@ -21,6 +21,10 @@ import lombok.Getter;
  * - Only events are persisted
  * - State is reconstructed by replaying events
  * - Business logic produces events, events update state
+ * <p>
+ * Use static factory methods to create instances:
+ * - Bike.register() for new bikes
+ * - Bike.fromHistory() for rehydration from event store
  */
 @Getter
 public class Bike extends AggregateRoot {
@@ -31,31 +35,56 @@ public class Bike extends AggregateRoot {
     private BikeStatus status;
 
     /**
-     * Constructor for creating a new bike.
-     * This generates a BikeRegisteredEvent.
+     * Private constructor - forces use of static factory methods.
+     * Ensures aggregate ID is always set and never null.
+     */
+    private Bike(String bikeId) {
+        super(bikeId);
+        this.bikeId = bikeId;
+    }
+
+    /**
+     * Static factory method for registering a NEW bike.
+     * This is the entry point for creating bikes through business logic.
+     * Generates a BikeRegisteredEvent.
      *
      * @param bikeId   Unique identifier for the bike
      * @param bikeType Type of bike (MOUNTAIN, CITY, etc.)
      * @param location Initial GPS location
+     * @return New Bike aggregate with BikeRegisteredEvent applied
      */
-    public Bike(String bikeId, BikeType bikeType, Location location) {
-        if (bikeId == null || bikeId.isBlank()) {
-            throw new IllegalArgumentException("Bike ID cannot be null or empty");
+    public static Bike register(String bikeId, BikeType bikeType, Location location) {
+        Objects.requireNonNull(bikeId, "Bike ID cannot be null");
+        Objects.requireNonNull(bikeType, "Bike type cannot be null");
+        Objects.requireNonNull(location, "Location cannot be null");
+
+        if (bikeId.isBlank()) {
+            throw new IllegalArgumentException("Bike ID cannot be empty");
         }
-        if (bikeType == null) {
-            throw new IllegalArgumentException("Bike type cannot be null");
-        }
-        if (location == null) {
-            throw new IllegalArgumentException("Location cannot be null");
-        }
-        applyEvent(new BikeRegisteredEvent(bikeId, bikeType, location));
+
+        Bike bike = new Bike(bikeId);
+        bike.applyEvent(new BikeRegisteredEvent(bikeId, bikeType, location));
+        return bike;
     }
 
     /**
-     * Empty constructor for rehydration from event history.
-     * Used when loading an aggregate from the event store.
+     * Static factory method for rehydrating an EXISTING bike from event history.
+     * This is called by the repository when loading from the event store.
+     *
+     * @param bikeId  The aggregate ID
+     * @param history Historical events for this bike
+     * @return Bike aggregate with state rebuilt from events
      */
-    public Bike() {
+    public static Bike fromHistory(String bikeId, List<DomainEvent> history) {
+        Objects.requireNonNull(bikeId, "Bike ID cannot be null");
+        Objects.requireNonNull(history, "Event history cannot be null");
+        if (history.isEmpty()) {
+            throw new IllegalArgumentException("Cannot rehydrate bike with empty event history");
+        }
+
+        Bike bike = new Bike(bikeId);
+        bike.loadFromHistory(history);
+        return bike;
     }
 
     /**
@@ -65,9 +94,9 @@ public class Bike extends AggregateRoot {
     public void markAsMaintenanceStarted() {
         if (status != BikeStatus.AVAILABLE) {
             throw new InvalidBikeStateException(
-                bikeId,
-                status,
-                "mark for maintenance"
+                    bikeId,
+                    status,
+                    "mark for maintenance"
             );
         }
 
@@ -82,9 +111,9 @@ public class Bike extends AggregateRoot {
     public void completeMaintenance() {
         if (status != BikeStatus.MAINTENANCE) {
             throw new InvalidBikeStateException(
-                bikeId,
-                status,
-                "complete maintenance"
+                    bikeId,
+                    status,
+                    "complete maintenance"
             );
         }
 
@@ -99,20 +128,36 @@ public class Bike extends AggregateRoot {
     public void retire() {
         if (status == BikeStatus.RETIRED) {
             throw new InvalidBikeStateException(
-                bikeId,
-                status,
-                "retire bike"
+                    bikeId,
+                    status,
+                    "retire bike"
             );
         }
         if (status == BikeStatus.IN_USE) {
             throw new InvalidBikeStateException(
-                bikeId,
-                status,
-                "retire bike (currently in use)"
+                    bikeId,
+                    status,
+                    "retire bike (currently in use)"
             );
         }
 
         BikeRetiredEvent event = new BikeRetiredEvent(bikeId);
+        applyEvent(event);
+    }
+
+    /**
+     ** Update the GPS location of the bike.
+     */
+    public void updateLocation(double longitude, double latitude) {
+        if (status == BikeStatus.RETIRED) {
+            throw new InvalidBikeStateException(
+                    bikeId,
+                    status,
+                    "update location"
+            );
+        }
+
+        BikeLocationUpdatedEvent event = new BikeLocationUpdatedEvent(bikeId, longitude, latitude);
         applyEvent(event);
     }
 
@@ -124,10 +169,10 @@ public class Bike extends AggregateRoot {
      */
     @Override
     protected void apply(DomainEvent event) {
-        if (!(event instanceof com.hsamid.bikerental.bike.command.domain.events.BikeEvent bikeEvent)) {
+        if (!(event instanceof BikeEvent bikeEvent)) {
             throw new IllegalArgumentException(
-                "Bike aggregate can only apply BikeEvents, received: " +
-                event.getClass().getName()
+                    "Bike aggregate can only apply BikeEvents, received: " +
+                            event.getClass().getName()
             );
         }
 
@@ -136,6 +181,7 @@ public class Bike extends AggregateRoot {
             case BikeMarkedForMaintenanceEvent e -> apply(e);
             case BikeMaintenanceCompletedEvent e -> apply(e);
             case BikeRetiredEvent e -> apply(e);
+            case BikeLocationUpdatedEvent e -> apply(e);
         }
     }
 
@@ -148,8 +194,6 @@ public class Bike extends AggregateRoot {
         this.bikeType = event.getBikeType();
         this.location = event.getLocation();
         this.status = BikeStatus.AVAILABLE;
-
-        setAggregateId(event.getBikeId());
     }
 
     private void apply(BikeMarkedForMaintenanceEvent event) {
@@ -162,6 +206,10 @@ public class Bike extends AggregateRoot {
 
     private void apply(BikeRetiredEvent event) {
         this.status = BikeStatus.RETIRED;
+    }
+
+    private void apply(BikeLocationUpdatedEvent event) {
+        this.location = new Location(event.getLongitude(), event.getLatitude());
     }
 
 }

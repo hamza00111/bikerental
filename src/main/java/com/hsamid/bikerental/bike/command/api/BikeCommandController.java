@@ -1,10 +1,7 @@
 package com.hsamid.bikerental.bike.command.api;
 
 import com.hsamid.bikerental.bike.command.application.CommandBus;
-import com.hsamid.bikerental.bike.command.domain.commands.CompleteBikeMaintenanceCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.MarkBikeForMaintenanceCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.RegisterBikeCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.RetireBikeCommand;
+import com.hsamid.bikerental.bike.command.domain.commands.*;
 import com.hsamid.bikerental.common.valueobjects.BikeType;
 import com.hsamid.bikerental.common.valueobjects.Location;
 import jakarta.validation.Valid;
@@ -18,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
 
 /**
  * REST controller for bike commands (write operations).
@@ -38,47 +37,94 @@ public class BikeCommandController {
      * Register a new bike in the system.
      * POST /api/bikes
      *
+     * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
      * @param request Validated request with bike details
      * @return 201 Created with bike ID
      */
     @PostMapping
-    public ResponseEntity<BikeResponse> registerBike(@Valid @RequestBody RegisterBikeRequest request) {
-        log.info("Received request to register bike of type: {}", request.bikeType());
+    public ResponseEntity<BikeResponse> registerBike(
+            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
+            @Valid @RequestBody RegisterBikeRequest request) {
+
+        if (correlationId == null) {
+            correlationId = UUID.randomUUID().toString();
+        }
+
+        log.info("Received request to register bike of type: {} [correlationId={}]",
+                request.bikeType(), correlationId);
 
         String bikeId = request.bikeId();
 
         RegisterBikeCommand command = new RegisterBikeCommand(
                 request.bikeId(),
                 request.bikeType(),
-                new Location(request.latitude(), request.longitude())
+                new Location(request.latitude(), request.longitude()),
+                correlationId,
+                null
         );
 
         commandBus.dispatch(command);
 
-        log.info("Successfully registered bike with ID: {}", bikeId);
+        log.info("Successfully registered bike with ID: {} [correlationId={}]", bikeId, correlationId);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(new BikeResponse(bikeId, "Bike registered successfully"));
     }
 
+
+
+    @PutMapping("/{id}/update-location")
+    public ResponseEntity<BikeResponse> updateBikeLocation(
+            @PathVariable("id") String bikeId,
+            @RequestParam("lon") double longitude,
+            @RequestParam("lat") double latitude,
+            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId
+    ) {
+        if (correlationId == null) {
+            correlationId = UUID.randomUUID().toString();
+        }
+
+        UpdateBikeLocationCommand command = new UpdateBikeLocationCommand(
+                bikeId,
+                longitude,
+                latitude,
+                correlationId,
+                null);
+
+        commandBus.dispatch(command);
+        return ResponseEntity.ok(new BikeResponse(bikeId, "Bike location updated successfully"));
+    }
+
     /**
      * Mark a bike for maintenance.
      * PUT /api/bikes/{id}/maintenance
      *
+     * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
      * @param id Bike ID (must not be blank)
      * @return 200 OK
      */
     @PutMapping("/{id}/maintenance")
     public ResponseEntity<BikeResponse> markBikeForMaintenance(
+            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @PathVariable @NotBlank(message = "Bike ID must not be blank") String id) {
-        log.info("Received request to mark bike of id {} for maintenance", id);
 
-        MarkBikeForMaintenanceCommand command = new MarkBikeForMaintenanceCommand(id);
+        if (correlationId == null) {
+            correlationId = UUID.randomUUID().toString();
+        }
+
+        log.info("Received request to mark bike of id {} for maintenance [correlationId={}]",
+                id, correlationId);
+
+        MarkBikeForMaintenanceCommand command = new MarkBikeForMaintenanceCommand(
+                id,
+                correlationId,
+                null
+        );
 
         commandBus.dispatch(command);
 
-        log.info("Successfully marked bike for maintenance: {}", id);
+        log.info("Successfully marked bike for maintenance: {} [correlationId={}]", id, correlationId);
 
         return ResponseEntity.ok(new BikeResponse(id, "Bike marked for maintenance successfully"));
     }
@@ -87,19 +133,31 @@ public class BikeCommandController {
      * Complete maintenance on a bike.
      * PUT /api/bikes/{id}/complete-maintenance
      *
+     * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
      * @param id Bike ID (must not be blank)
      * @return 200 OK
      */
     @PutMapping("/{id}/complete-maintenance")
     public ResponseEntity<BikeResponse> completeMaintenance(
+            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @PathVariable @NotBlank(message = "Bike ID must not be blank") String id) {
-        log.info("Received request to complete maintenance for bike of id {}", id);
 
-        CompleteBikeMaintenanceCommand command = new CompleteBikeMaintenanceCommand(id);
+        if (correlationId == null) {
+            correlationId = UUID.randomUUID().toString();
+        }
+
+        log.info("Received request to complete maintenance for bike of id {} [correlationId={}]",
+                id, correlationId);
+
+        CompleteBikeMaintenanceCommand command = new CompleteBikeMaintenanceCommand(
+                id,
+                correlationId,
+                null
+        );
 
         commandBus.dispatch(command);
 
-        log.info("Successfully completed maintenance for bike: {}", id);
+        log.info("Successfully completed maintenance for bike: {} [correlationId={}]", id, correlationId);
 
         return ResponseEntity.ok(new BikeResponse(id, "Bike completed maintenance successfully"));
     }
@@ -108,15 +166,31 @@ public class BikeCommandController {
      * Retire a bike from service.
      * DELETE /api/bikes/{id}/retire
      *
+     * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
      * @param id Bike ID (must not be blank)
      * @return 200 OK
      */
     @DeleteMapping("/{id}/retire")
     public ResponseEntity<BikeResponse> retireBike(
+            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @PathVariable @NotBlank(message = "Bike ID must not be blank") String id) {
-        log.info("Received request to retire bike of id {}", id);
-        RetireBikeCommand command = new RetireBikeCommand(id);
+
+        if (correlationId == null) {
+            correlationId = UUID.randomUUID().toString();
+        }
+
+        log.info("Received request to retire bike of id {} [correlationId={}]", id, correlationId);
+
+        RetireBikeCommand command = new RetireBikeCommand(
+                id,
+                correlationId,
+                null
+        );
+
         commandBus.dispatch(command);
+
+        log.info("Successfully retired bike: {} [correlationId={}]", id, correlationId);
+
         return ResponseEntity.ok(new BikeResponse(id, "Bike retired successfully"));
     }
 

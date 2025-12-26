@@ -31,8 +31,10 @@ public final class BikeMarkedForMaintenanceEvent extends BikeEvent {
             @JsonProperty("eventId") String eventId,
             @JsonProperty("bikeId") String bikeId,
             @JsonProperty("occurredOn") LocalDateTime occurredOn,
-            @JsonProperty("eventVersion") int eventVersion) {
-        super(eventId, bikeId, occurredOn, eventVersion);
+            @JsonProperty("eventVersion") int eventVersion,
+            @JsonProperty("correlationId") String correlationId,
+            @JsonProperty("causationId") String causationId) {
+        super(eventId, bikeId, occurredOn, eventVersion, correlationId, causationId);
         this.bikeId = bikeId;
     }
 }

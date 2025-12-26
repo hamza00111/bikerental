@@ -10,7 +10,9 @@ public sealed interface BikeCommand extends Command
         RegisterBikeCommand,
         MarkBikeForMaintenanceCommand,
         CompleteBikeMaintenanceCommand,
-        RetireBikeCommand {
+        RetireBikeCommand,
+        UpdateBikeLocationCommand
+{
 
     /**
      * All bike commands target a bike aggregate.
@@ -27,4 +29,6 @@ public sealed interface BikeCommand extends Command
     default String getAggregateId() {
         return bikeId();
     }
+
+    void validate();
 }

@@ -3,6 +3,7 @@ package com.hsamid.bikerental.common.api;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
 import com.hsamid.bikerental.common.domain.exception.BusinessException;
+import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -87,6 +88,24 @@ public class GlobalExceptionHandler {
             .collect(Collectors.toList());
 
         problemDetail.setProperty("errors", errors);
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle invalid command exceptions.
+     * Returns 400 Bad Request - command validation failed.
+     */
+    @ExceptionHandler(InvalidCommandException.class)
+    public ProblemDetail handleInvalidCommand(InvalidCommandException ex) {
+        log.error("Invalid command: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            ex.getMessage()
+        );
+        problemDetail.setTitle("Invalid Command");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/invalid-command"));
 
         return problemDetail;
     }

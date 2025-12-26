@@ -38,8 +38,10 @@ public final class BikeRegisteredEvent extends BikeEvent {
             @JsonProperty("bikeType") BikeType bikeType,
             @JsonProperty("location") Location location,
             @JsonProperty("occurredOn") LocalDateTime occurredOn,
-            @JsonProperty("eventVersion") int eventVersion) {
-        super(eventId, bikeId, occurredOn, eventVersion);
+            @JsonProperty("eventVersion") int eventVersion,
+            @JsonProperty("correlationId") String correlationId,
+            @JsonProperty("causationId") String causationId) {
+        super(eventId, bikeId, occurredOn, eventVersion, correlationId, causationId);
         this.bikeId = bikeId;
         this.bikeType = bikeType;
         this.location = location;

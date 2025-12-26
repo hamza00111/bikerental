@@ -12,13 +12,12 @@ public record Location(double latitude, double longitude) {
     public Location(
             @JsonProperty("latitude") double latitude,
             @JsonProperty("longitude") double longitude) {
-        validateLatitude(latitude);
-        validateLongitude(longitude);
+        validate(latitude, longitude);
         this.latitude = latitude;
         this.longitude = longitude;
     }
 
-    private void validateLatitude(double latitude) {
+    public static void validate(double longitude, double latitude) {
         if (latitude < -90 || latitude > 90) {
             throw new InvalidLocationException(
                     latitude,
@@ -26,9 +25,6 @@ public record Location(double latitude, double longitude) {
                     "Latitude must be between -90 and 90"
             );
         }
-    }
-
-    private void validateLongitude(double longitude) {
         if (longitude < -180 || longitude > 180) {
             throw new InvalidLocationException(
                     latitude,

@@ -1,9 +1,6 @@
 package com.hsamid.bikerental.bike.query.projections;
 
-import com.hsamid.bikerental.bike.command.domain.events.BikeMaintenanceCompletedEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeMarkedForMaintenanceEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent;
-import com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent;
+import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.valueobjects.BikeStatus;
 import com.hsamid.bikerental.common.messaging.EventHandler;
@@ -45,6 +42,7 @@ public class BikeProjection implements EventHandler {
             case BikeMarkedForMaintenanceEvent e -> on(e);
             case BikeMaintenanceCompletedEvent e -> on(e);
             case BikeRetiredEvent e -> on(e);
+            case BikeLocationUpdatedEvent e -> on(e);
             default -> log.debug("Unhandled event type in BikeProjection: {}", event.getEventType());
         }
     }
@@ -67,6 +65,20 @@ public class BikeProjection implements EventHandler {
         readRepository.save(readModel);
 
         log.info("Successfully created read model for bike: {}", event.getBikeId());
+    }
+
+    public void on(BikeLocationUpdatedEvent event) {
+        log.info("Projecting BikeLocationUpdatedEvent for bike: {}", event.getBikeId());
+
+        BikeReadModel readModel = readRepository.findById(event.getBikeId())
+                .orElseThrow(() -> new IllegalStateException("Bike not found: " + event.getBikeId()));
+
+        readModel.setLatitude(event.getLatitude());
+        readModel.setLongitude(event.getLongitude());
+
+        readRepository.save(readModel);
+
+        log.info("Successfully updated location for bike: {}", event.getBikeId());
     }
 
     /**

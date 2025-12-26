@@ -11,10 +11,19 @@ import java.util.List;
  */
 public abstract class AggregateRoot {
 
-    private String aggregateId;
+    @Getter
+    private final String aggregateId;
     @Getter
     private long version = -1;
     private final List<DomainEvent> uncommittedEvents = new ArrayList<>();
+
+    /**
+     * Protected constructor for subclasses.
+     * Aggregates should use static factory methods, not public constructors.
+     */
+    protected AggregateRoot(String aggregateId) {
+        this.aggregateId = aggregateId;
+    }
 
     /**
      * Apply a new event to the aggregate.
@@ -36,6 +45,9 @@ public abstract class AggregateRoot {
 
         if (isNew) {
             uncommittedEvents.add(event);
+        } else {
+            // When replaying history, increment version
+            version++;
         }
     }
 
@@ -45,10 +57,9 @@ public abstract class AggregateRoot {
      *
      * @param events Historical events for this aggregate
      */
-    public void loadFromHistory(List<DomainEvent> events) {
+    protected void loadFromHistory(List<DomainEvent> events) {
         for (DomainEvent event : events) {
             applyChange(event, false);
-            version++;
         }
     }
 
@@ -76,10 +87,4 @@ public abstract class AggregateRoot {
      * @param event The event to apply
      */
     protected abstract void apply(DomainEvent event);
-
-
-    protected void setAggregateId(String aggregateId) {
-        this.aggregateId = aggregateId;
-    }
-
 }

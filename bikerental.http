@@ -1,6 +1,6 @@
 ### Variables
 @baseUrl = http://localhost:8080
-@bikeId = bike-0d956105-4f87-4fa3-af6d-0c49524abb27
+@bikeId = bike-8f34ad2d-4b71-4136-a63e-dfb3ffd0e529
 
 
 ### Register a Bike (Command Side)
@@ -14,8 +14,15 @@ Content-Type: application/json
   "longitude": -54.2341
 }
 
+### Update Bike Location (Command Side)
+PUT {{baseUrl}}/api/bikes/{{bikeId}}/update-location?lon=-64.0000&lat=50.5000
+Content-Type: application/json
+
 ### Query All Bikes (Query Side)
 GET {{baseUrl}}/api/bikes
+
+### Query All Bikes by status (Query Side)
+GET {{baseUrl}}/api/bikes?status=MAINTENANCE
 
 ### Query Specific Bike by ID (Query Side)
 GET {{baseUrl}}/api/bikes/{{bikeId}}

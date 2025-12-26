@@ -1,0 +1,179 @@
+[
+  {
+    "type": "enum",
+    "name": "BikeType",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "Types of bikes available for rental",
+    "symbols": ["MOUNTAIN", "CITY", "ELECTRIC", "KIDS"]
+  },
+  {
+    "type": "record",
+    "name": "Location",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "GPS coordinates",
+    "fields": [
+      {
+        "name": "latitude",
+        "type": "double",
+        "doc": "Latitude coordinate (-90 to 90)"
+      },
+      {
+        "name": "longitude",
+        "type": "double",
+        "doc": "Longitude coordinate (-180 to 180)"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "EventMetadata",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "Common metadata for all domain events",
+    "fields": [
+      {
+        "name": "eventId",
+        "type": "string",
+        "doc": "Unique identifier for this event"
+      },
+      {
+        "name": "aggregateId",
+        "type": "string",
+        "doc": "ID of the aggregate this event belongs to"
+      },
+      {
+        "name": "occurredOn",
+        "type": {
+          "type": "long",
+          "logicalType": "timestamp-millis"
+        },
+        "doc": "When this event occurred (epoch millis)"
+      },
+      {
+        "name": "eventVersion",
+        "type": "int",
+        "doc": "Version number of this event in the aggregate stream"
+      },
+      {
+        "name": "correlationId",
+        "type": "string",
+        "doc": "Correlation ID tracking the entire workflow/transaction"
+      },
+      {
+        "name": "causationId",
+        "type": ["null", "string"],
+        "default": null,
+        "doc": "ID of the event that caused this event (null for root events)"
+      },
+      {
+        "name": "eventType",
+        "type": "string",
+        "doc": "Type of the event (simple class name)"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "BikeRegisteredEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that a new bike has been registered",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "bikeId",
+        "type": "string",
+        "doc": "Unique identifier for the bike"
+      },
+      {
+        "name": "bikeType",
+        "type": "com.hsamid.bikerental.avro.BikeType",
+        "doc": "Type of bike"
+      },
+      {
+        "name": "location",
+        "type": "com.hsamid.bikerental.avro.Location",
+        "doc": "Initial location of the bike"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "BikeMarkedForMaintenanceEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that a bike has been marked for maintenance",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "bikeId",
+        "type": "string",
+        "doc": "Unique identifier for the bike"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "BikeMaintenanceCompletedEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that bike maintenance has been completed",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "bikeId",
+        "type": "string",
+        "doc": "Unique identifier for the bike"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "BikeRetiredEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that a bike has been retired from service",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "bikeId",
+        "type": "string",
+        "doc": "Unique identifier for the bike"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "BikeLocationUpdatedEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that the location of a bike has been updated",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "bikeId",
+        "type": "string",
+        "doc": "Unique identifier for the bike"
+      },
+      {
+        "name": "newLocation",
+        "type": "com.hsamid.bikerental.avro.Location",
+        "doc": "Updated location of the bike"
+      }
+    ]
+  }
+]

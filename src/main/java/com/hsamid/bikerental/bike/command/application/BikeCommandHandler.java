@@ -1,10 +1,7 @@
 package com.hsamid.bikerental.bike.command.application;
 
 import com.hsamid.bikerental.bike.command.domain.Bike;
-import com.hsamid.bikerental.bike.command.domain.commands.CompleteBikeMaintenanceCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.MarkBikeForMaintenanceCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.RegisterBikeCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.RetireBikeCommand;
+import com.hsamid.bikerental.bike.command.domain.commands.*;
 import com.hsamid.bikerental.bike.command.domain.exception.BikeAlreadyExistsException;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
@@ -29,18 +26,29 @@ public class BikeCommandHandler {
     }
 
     public void handleRegisterBike(RegisterBikeCommand command) {
-        log.info("Handling RegisterBikeCommand for bike: {}", command.bikeId());
         if (command.bikeId() == null || command.bikeType() == null) {
             throw new IllegalArgumentException("Invalid command parameters");
         }
+        log.info("Handling RegisterBikeCommand for bike: {}", command.bikeId());
         List<DomainEvent> existingEvents = eventStore.getEventsForAggregate(command.bikeId());
         if (!existingEvents.isEmpty()) {
             throw new BikeAlreadyExistsException(command.bikeId());
         }
-        Bike bike = new Bike(command.bikeId(), command.bikeType(), command.location());
+        Bike bike = Bike.register(command.bikeId(), command.bikeType(), command.location());
         persistAndPublishEvents(command.bikeId(), bike, -1);
 
         log.info("Successfully registered bike: {}", command.bikeId());
+    }
+
+    public void handleUpdateBikeLocation(UpdateBikeLocationCommand command) {
+        if (command.bikeId() == null) {
+            throw new IllegalArgumentException("Bike ID cannot be null");
+        }
+        log.info("Handling UpdateBikeLocationCommand for bike: {}", command.bikeId());
+        Bike bike = loadBikeFromHistory(command.bikeId());
+        bike.updateLocation(command.longitude(), command.latitude());
+        persistAndPublishEvents(command.bikeId(), bike, bike.getVersion());
+        log.info("Successfully updated bike location: {}", command.bikeId());
     }
 
     public void handleMarkForMaintenance(MarkBikeForMaintenanceCommand command) {
@@ -77,9 +85,7 @@ public class BikeCommandHandler {
             throw new AggregateNotFoundException("Bike", bikeId);
         }
 
-        Bike bike = new Bike();
-        bike.loadFromHistory(existingEvents);
-        return bike;
+        return Bike.fromHistory(bikeId, existingEvents);
     }
 
     private void persistAndPublishEvents(String aggregateId, Bike bike, long expectedVersion) {
@@ -97,4 +103,5 @@ public class BikeCommandHandler {
 
         bike.markEventsAsCommitted();
     }
+
 }

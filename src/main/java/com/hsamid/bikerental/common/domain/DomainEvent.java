@@ -1,5 +1,6 @@
 package com.hsamid.bikerental.common.domain;
 
+import com.hsamid.bikerental.common.messaging.EventContext;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
@@ -7,7 +8,6 @@ import java.util.UUID;
 
 /**
  * Base class for all domain events in the system.
- * Events represent immutable facts that have happened in the domain.
  */
 @Getter
 public abstract class DomainEvent {
@@ -17,8 +17,12 @@ public abstract class DomainEvent {
     private final LocalDateTime occurredOn;
     private final int eventVersion;
 
+    private final String correlationId;
+    private final String causationId;
+
     /**
      * Constructor for creating new events (business logic).
+     * Automatically extracts correlationId and causationId from EventContext.
      *
      * @param aggregateId the aggregate ID this event relates to
      */
@@ -27,10 +31,13 @@ public abstract class DomainEvent {
         this.aggregateId = aggregateId;
         this.occurredOn = LocalDateTime.now();
         this.eventVersion = 1;
+        this.correlationId = EventContext.getCorrelationId();
+        this.causationId = EventContext.getCausationId();
     }
 
     /**
      * Constructor for creating new events with specific version (business logic).
+     * Automatically extracts correlationId and causationId from EventContext.
      *
      * @param aggregateId  the aggregate ID this event relates to
      * @param eventVersion the event version number
@@ -40,26 +47,34 @@ public abstract class DomainEvent {
         this.aggregateId = aggregateId;
         this.occurredOn = LocalDateTime.now();
         this.eventVersion = eventVersion;
+        this.correlationId = EventContext.getCorrelationId();
+        this.causationId = EventContext.getCausationId();
     }
 
     /**
      * Constructor for Jackson deserialization from event store.
      *
-     * @param eventId      the unique event ID
-     * @param aggregateId  the aggregate ID this event relates to
-     * @param occurredOn   when the event occurred
-     * @param eventVersion the event version number
+     * @param eventId       the unique event ID
+     * @param aggregateId   the aggregate ID this event relates to
+     * @param occurredOn    when the event occurred
+     * @param eventVersion  the event version number
+     * @param correlationId the correlation ID (null for old events)
+     * @param causationId   the causation ID (null for root events)
      */
     protected DomainEvent(
         String eventId,
         String aggregateId,
         LocalDateTime occurredOn,
-        int eventVersion
+        int eventVersion,
+        String correlationId,
+        String causationId
     ) {
         this.eventId = eventId;
         this.aggregateId = aggregateId;
         this.occurredOn = occurredOn;
         this.eventVersion = eventVersion;
+        this.correlationId = correlationId;
+        this.causationId = causationId;
     }
 
     /**
