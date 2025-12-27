@@ -31,8 +31,10 @@ public class UserCommandHandler extends CommandHandler<String> {
             throw new UserAlreadyExistsException(cmd.userId());
         }
 
-        String password = passwordEncoder.encode(cmd.password());
-        User user = User.register(cmd.userId(), cmd.firstName(), cmd.lastName(), cmd.email(), password);
+        // Encode password before passing to domain (domain receives hashed password)
+        // Note: Domain validation of encoded password happens in User.register()
+        String encodedPassword = passwordEncoder.encode(cmd.password());
+        User user = User.register(cmd.userId(), cmd.firstName(), cmd.lastName(), cmd.email(), encodedPassword);
 
         persistAndPublishEvents(cmd.userId(), user, -1);
         log.info("Successfully registered user: {}", cmd.userId());
