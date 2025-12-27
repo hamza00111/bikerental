@@ -14,17 +14,6 @@ import java.util.Objects;
 
 /**
  * Bike Aggregate Root.
- * Represents a physical bike in the rental system.
- * <p>
- * IMPORTANT: This is event-sourced!
- * - State is never saved directly to the database
- * - Only events are persisted
- * - State is reconstructed by replaying events
- * - Business logic produces events, events update state
- * <p>
- * Use static factory methods to create instances:
- * - Bike.register() for new bikes
- * - Bike.fromHistory() for rehydration from event store
  */
 @Getter
 public class Bike extends AggregateRoot {
