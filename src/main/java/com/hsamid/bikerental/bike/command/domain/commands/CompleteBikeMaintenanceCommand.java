@@ -20,6 +20,7 @@ public record CompleteBikeMaintenanceCommand(
 
     @Override
     public void validate() {
+        if (bikeId == null) throw new InvalidCommandException("Bike ID cannot be null");
         if (correlationId == null) throw new InvalidCommandException("Correlation ID cannot be null");
     }
 }

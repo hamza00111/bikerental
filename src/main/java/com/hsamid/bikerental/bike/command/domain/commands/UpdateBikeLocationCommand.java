@@ -1,7 +1,9 @@
 package com.hsamid.bikerental.bike.command.domain.commands;
 
 
-import com.hsamid.bikerental.common.valueobjects.Location;
+import com.hsamid.bikerental.bike.command.domain.exception.InvalidLocationException;
+import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
+import com.hsamid.bikerental.common.valueobjects.bike.Location;
 
 public record UpdateBikeLocationCommand(
         String bikeId,
@@ -26,6 +28,10 @@ public record UpdateBikeLocationCommand(
     public void validate() {
         if (bikeId == null) throw new IllegalArgumentException("Bike ID cannot be null");
         if (correlationId == null) throw new IllegalArgumentException("Correlation ID cannot be null");
-        Location.validate(longitude, latitude);
+        try {
+            Location.validate(longitude, latitude);
+        } catch (InvalidLocationException e) {
+            throw new InvalidCommandException(e.getLocalizedMessage());
+        }
     }
 }

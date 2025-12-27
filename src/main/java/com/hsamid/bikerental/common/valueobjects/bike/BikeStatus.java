@@ -1,8 +1,11 @@
-package com.hsamid.bikerental.common.valueobjects;
+package com.hsamid.bikerental.common.valueobjects.bike;
+
+import lombok.Getter;
 
 /**
  * Enum representing the current status of a bike.
  */
+@Getter
 public enum BikeStatus {
     AVAILABLE("Available for rental"),
     IN_USE("Currently rented"),
@@ -15,7 +18,4 @@ public enum BikeStatus {
         this.description = description;
     }
 
-    public String getDescription() {
-        return description;
-    }
 }

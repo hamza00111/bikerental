@@ -1,0 +1,99 @@
+[
+  {
+    "type": "record",
+    "name": "EventMetadata",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "Common metadata for all domain events (imported from common-types.avsc)",
+    "fields": [
+      {
+        "name": "eventId",
+        "type": "string",
+        "doc": "Unique identifier for this event"
+      },
+      {
+        "name": "aggregateId",
+        "type": "string",
+        "doc": "ID of the aggregate this event belongs to"
+      },
+      {
+        "name": "occurredOn",
+        "type": {
+          "type": "long",
+          "logicalType": "timestamp-millis"
+        },
+        "doc": "When this event occurred (epoch millis)"
+      },
+      {
+        "name": "eventVersion",
+        "type": "int",
+        "doc": "Version number of this event in the aggregate stream"
+      },
+      {
+        "name": "correlationId",
+        "type": "string",
+        "doc": "Correlation ID tracking the entire workflow/transaction"
+      },
+      {
+        "name": "causationId",
+        "type": ["null", "string"],
+        "default": null,
+        "doc": "ID of the event that caused this event (null for root events)"
+      },
+      {
+        "name": "eventType",
+        "type": "string",
+        "doc": "Type of the event (simple class name)"
+      }
+    ]
+  },
+  {
+    "type": "enum",
+    "name": "UserStatus",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "Status of a user account",
+    "symbols": ["NOT_VERIFIED", "VERIFIED", "SUSPENDED", "UNDER_REVIEW"]
+  },
+  {
+    "type": "record",
+    "name": "UserRegisteredEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that a new user has been registered",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "userId",
+        "type": "string",
+        "doc": "Unique identifier for the user"
+      },
+      {
+        "name": "firstName",
+        "type": "string",
+        "doc": "First name of the user"
+      },
+      {
+        "name": "lastName",
+        "type": "string",
+        "doc": "Last name of the user"
+      },
+      {
+        "name": "email",
+        "type": "string",
+        "doc": "Email address of the user"
+      },
+      {
+        "name": "password",
+        "type": "string",
+        "doc": "Password of the user"
+      },
+      {
+        "name": "status",
+        "type": "com.hsamid.bikerental.avro.UserStatus",
+        "doc": "Current status of the user"
+      }
+    ]
+  }
+]

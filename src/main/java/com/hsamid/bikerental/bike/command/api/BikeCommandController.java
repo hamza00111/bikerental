@@ -1,9 +1,9 @@
 package com.hsamid.bikerental.bike.command.api;
 
-import com.hsamid.bikerental.bike.command.application.CommandBus;
+import com.hsamid.bikerental.common.application.CommandBus;
 import com.hsamid.bikerental.bike.command.domain.commands.*;
-import com.hsamid.bikerental.common.valueobjects.BikeType;
-import com.hsamid.bikerental.common.valueobjects.Location;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
+import com.hsamid.bikerental.common.valueobjects.bike.Location;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -27,21 +28,25 @@ import java.util.UUID;
 public class BikeCommandController {
     private static final Logger log = LoggerFactory.getLogger(BikeCommandController.class);
 
+    // Media type constants for versioning
+    public static final String MEDIA_TYPE_V1 = "application/vnd.bikerental.bike-v1+json";
+
     private final CommandBus commandBus;
 
-    public BikeCommandController(CommandBus commandBus) {
+    public BikeCommandController(@Qualifier("simpleBikeCommandBus") CommandBus commandBus) {
         this.commandBus = commandBus;
     }
 
     /**
      * Register a new bike in the system.
      * POST /api/bikes
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
      *
      * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
      * @param request Validated request with bike details
      * @return 201 Created with bike ID
      */
-    @PostMapping
+    @PostMapping(consumes = MEDIA_TYPE_V1, produces = MEDIA_TYPE_V1)
     public ResponseEntity<BikeResponse> registerBike(
             @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @Valid @RequestBody RegisterBikeRequest request) {
@@ -74,7 +79,12 @@ public class BikeCommandController {
 
 
 
-    @PutMapping("/{id}/update-location")
+    /**
+     * Update bike location.
+     * PUT /api/bikes/{id}/location
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
+     */
+    @PutMapping(value = "/{id}/location", produces = MEDIA_TYPE_V1)
     public ResponseEntity<BikeResponse> updateBikeLocation(
             @PathVariable("id") String bikeId,
             @RequestParam("lon") double longitude,
@@ -99,12 +109,13 @@ public class BikeCommandController {
     /**
      * Mark a bike for maintenance.
      * PUT /api/bikes/{id}/maintenance
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
      *
      * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
      * @param id Bike ID (must not be blank)
      * @return 200 OK
      */
-    @PutMapping("/{id}/maintenance")
+    @PutMapping(value = "/{id}/maintenance", produces = MEDIA_TYPE_V1)
     public ResponseEntity<BikeResponse> markBikeForMaintenance(
             @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @PathVariable @NotBlank(message = "Bike ID must not be blank") String id) {
@@ -132,12 +143,13 @@ public class BikeCommandController {
     /**
      * Complete maintenance on a bike.
      * PUT /api/bikes/{id}/complete-maintenance
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
      *
      * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
      * @param id Bike ID (must not be blank)
      * @return 200 OK
      */
-    @PutMapping("/{id}/complete-maintenance")
+    @PutMapping(value = "/{id}/complete-maintenance", produces = MEDIA_TYPE_V1)
     public ResponseEntity<BikeResponse> completeMaintenance(
             @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @PathVariable @NotBlank(message = "Bike ID must not be blank") String id) {
@@ -165,12 +177,13 @@ public class BikeCommandController {
     /**
      * Retire a bike from service.
      * DELETE /api/bikes/{id}/retire
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
      *
      * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
      * @param id Bike ID (must not be blank)
      * @return 200 OK
      */
-    @DeleteMapping("/{id}/retire")
+    @DeleteMapping(value = "/{id}/retire", produces = MEDIA_TYPE_V1)
     public ResponseEntity<BikeResponse> retireBike(
             @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @PathVariable @NotBlank(message = "Bike ID must not be blank") String id) {

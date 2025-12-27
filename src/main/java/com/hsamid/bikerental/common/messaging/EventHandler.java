@@ -7,11 +7,11 @@ import com.hsamid.bikerental.common.domain.DomainEvent;
  * Typically implemented by projections to update read models.
  */
 @FunctionalInterface
-public interface EventHandler {
+public interface EventHandler<T extends DomainEvent> {
     /**
      * Handle a domain event.
      *
      * @param event The event to handle
      */
-    void handle(DomainEvent event);
+    void handle(T event);
 }

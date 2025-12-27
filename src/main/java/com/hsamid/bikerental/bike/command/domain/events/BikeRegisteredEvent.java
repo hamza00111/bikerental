@@ -2,8 +2,8 @@ package com.hsamid.bikerental.bike.command.domain.events;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.hsamid.bikerental.common.valueobjects.BikeType;
-import com.hsamid.bikerental.common.valueobjects.Location;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
+import com.hsamid.bikerental.common.valueobjects.bike.Location;
 import lombok.Getter;
 
 import java.time.LocalDateTime;

@@ -1,0 +1,67 @@
+[
+  {
+    "type": "record",
+    "name": "EventMetadata",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "Common metadata for all domain events",
+    "fields": [
+      {
+        "name": "eventId",
+        "type": "string",
+        "doc": "Unique identifier for this event"
+      },
+      {
+        "name": "aggregateId",
+        "type": "string",
+        "doc": "ID of the aggregate this event belongs to"
+      },
+      {
+        "name": "occurredOn",
+        "type": {
+          "type": "long",
+          "logicalType": "timestamp-millis"
+        },
+        "doc": "When this event occurred (epoch millis)"
+      },
+      {
+        "name": "eventVersion",
+        "type": "int",
+        "doc": "Version number of this event in the aggregate stream"
+      },
+      {
+        "name": "correlationId",
+        "type": "string",
+        "doc": "Correlation ID tracking the entire workflow/transaction"
+      },
+      {
+        "name": "causationId",
+        "type": ["null", "string"],
+        "default": null,
+        "doc": "ID of the event that caused this event (null for root events)"
+      },
+      {
+        "name": "eventType",
+        "type": "string",
+        "doc": "Type of the event (simple class name)"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "Location",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "GPS coordinates",
+    "fields": [
+      {
+        "name": "latitude",
+        "type": "double",
+        "doc": "Latitude coordinate (-90 to 90)"
+      },
+      {
+        "name": "longitude",
+        "type": "double",
+        "doc": "Longitude coordinate (-180 to 180)"
+      }
+    ]
+  }
+]

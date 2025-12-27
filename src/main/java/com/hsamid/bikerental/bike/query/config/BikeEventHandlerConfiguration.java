@@ -13,13 +13,13 @@ import org.springframework.context.annotation.Configuration;
  * This wiring is done manually (no framework magic) as per the architecture requirements.
  */
 @Configuration
-public class EventHandlerConfiguration {
-    private static final Logger log = LoggerFactory.getLogger(EventHandlerConfiguration.class);
+public class BikeEventHandlerConfiguration {
+    private static final Logger log = LoggerFactory.getLogger(BikeEventHandlerConfiguration.class);
 
     private final EventBus eventBus;
     private final BikeProjection bikeProjection;
 
-    public EventHandlerConfiguration(
+    public BikeEventHandlerConfiguration(
             EventBus eventBus,
             BikeProjection bikeProjection) {
         this.eventBus = eventBus;
@@ -31,7 +31,7 @@ public class EventHandlerConfiguration {
      */
     @PostConstruct
     public void registerEventHandlers() {
-        log.info("Registering event handlers...");
+        log.info("Registering Bike event handlers...");
 
         // Register Bike event handlers
         eventBus.subscribe(BikeRegisteredEvent.class, bikeProjection);

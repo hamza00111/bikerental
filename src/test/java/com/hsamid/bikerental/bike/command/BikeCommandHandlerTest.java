@@ -14,8 +14,8 @@ import com.hsamid.bikerental.common.messaging.EventHandler;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
-import com.hsamid.bikerental.common.valueobjects.BikeType;
-import com.hsamid.bikerental.common.valueobjects.Location;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
+import com.hsamid.bikerental.common.valueobjects.bike.Location;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -474,7 +474,7 @@ class BikeCommandHandlerTest {
     /**
      * In-memory implementation of EventStore for testing.
      */
-    private static class InMemoryEventStore implements EventStore {
+    private static class InMemoryEventStore implements EventStore<String> {
         private final java.util.Map<String, List<DomainEvent>> eventsByAggregate = new java.util.HashMap<>();
         private final java.util.Map<String, Long> versionsByAggregate = new java.util.HashMap<>();
 
@@ -515,6 +515,7 @@ class BikeCommandHandlerTest {
      * In-memory implementation of EventBus for testing.
      */
     private static class InMemoryEventBus implements EventBus {
+
         private final List<DomainEvent> publishedEvents = new java.util.ArrayList<>();
 
         void clear() {
@@ -531,7 +532,7 @@ class BikeCommandHandlerTest {
         }
 
         @Override
-        public void subscribe(Class<? extends DomainEvent> eventType, EventHandler handler) {
+        public void subscribe(Class<? extends DomainEvent> eventType, EventHandler<?> handler) {
 
         }
     }

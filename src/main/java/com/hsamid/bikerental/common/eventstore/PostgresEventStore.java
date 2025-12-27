@@ -1,4 +1,4 @@
-package com.hsamid.bikerental.bike.command.infrastructure.eventstore;
+package com.hsamid.bikerental.common.eventstore;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hsamid.bikerental.common.domain.DomainEvent;
@@ -19,7 +19,7 @@ import java.util.List;
  * Uses JSONB for flexible event storage and proper indexing for fast queries.
  */
 @Repository
-public class PostgresEventStore implements EventStore {
+public class PostgresEventStore implements EventStore<String> {
     private static final Logger log = LoggerFactory.getLogger(PostgresEventStore.class);
 
     private final JdbcTemplate jdbcTemplate;
@@ -99,7 +99,7 @@ public class PostgresEventStore implements EventStore {
             SELECT event_data, event_type
             FROM event_store
             WHERE aggregate_id = ? AND event_version >= ?
-            ORDER BY event_version ASC
+            ORDER BY event_version
             """;
 
         List<DomainEvent> events = jdbcTemplate.query(
@@ -128,7 +128,7 @@ public class PostgresEventStore implements EventStore {
         );
     }
 
-    private DomainEvent deserializeEvent(ResultSet rs) throws SQLException {
+    private DomainEvent deserializeEvent(ResultSet rs) {
         try {
             String eventData = rs.getString("event_data");
             String eventType = rs.getString("event_type");

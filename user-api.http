@@ -1,0 +1,242 @@
+### User API - HTTP Requests
+### Base URL and common variables
+@baseUrl = http://localhost:8080
+@mediaTypeV1 = application/vnd.bikerental.user-v1+json
+@correlationId = {{$uuid}}
+
+###############################################
+# USER COMMAND API (Write Operations)
+###############################################
+
+### 1. Register a new user
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "userId": "user-79b8a473-ff78-484a-a81a-3e9573b932f6",
+  "firstName": "John",
+  "lastName": "Doe",
+  "email": "john.doe@example.com",
+  "password": "SecurePassword123"
+}
+
+### 2. Register another user
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "userId": "user-002",
+  "firstName": "Jane",
+  "lastName": "Smith",
+  "email": "jane.smith@example.com",
+  "password": "AnotherSecurePass456"
+}
+
+### 3. Register user with strong password
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "userId": "user-003",
+  "firstName": "Alice",
+  "lastName": "Johnson",
+  "email": "alice.johnson@example.com",
+  "password": "VerySecure!Pass789"
+}
+
+###############################################
+# USER QUERY API (Read Operations)
+###############################################
+
+### 4. Get user by ID
+GET {{baseUrl}}/api/users/user-79b8a473-ff78-484a-a81a-3e9573b932f6
+Accept: {{mediaTypeV1}}
+
+### 5. Get another user by ID
+GET {{baseUrl}}/api/users/user-002
+Accept: {{mediaTypeV1}}
+
+### 6. Get user by ID (third user)
+GET {{baseUrl}}/api/users/user-003
+Accept: {{mediaTypeV1}}
+
+###############################################
+# Test Scenarios - Full Workflow
+###############################################
+
+### Scenario 1: Register user and verify registration
+# Step 1: Register new user
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: user-scenario-1-{{$timestamp}}
+
+{
+  "userId": "user-scenario-1",
+  "firstName": "Bob",
+  "lastName": "Williams",
+  "email": "bob.williams@example.com",
+  "password": "MySecurePassword123"
+}
+
+### Step 2: Verify user was registered
+GET {{baseUrl}}/api/users/user-scenario-1
+Accept: {{mediaTypeV1}}
+
+### Scenario 2: Register multiple users in sequence
+# User 1
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: batch-registration-{{$timestamp}}-1
+
+{
+  "userId": "user-batch-1",
+  "firstName": "Emma",
+  "lastName": "Davis",
+  "email": "emma.davis@example.com",
+  "password": "SecurePass001"
+}
+
+### User 2
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: batch-registration-{{$timestamp}}-2
+
+{
+  "userId": "user-batch-2",
+  "firstName": "Michael",
+  "lastName": "Brown",
+  "email": "michael.brown@example.com",
+  "password": "SecurePass002"
+}
+
+### User 3
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: batch-registration-{{$timestamp}}-3
+
+{
+  "userId": "user-batch-3",
+  "firstName": "Sophia",
+  "lastName": "Martinez",
+  "email": "sophia.martinez@example.com",
+  "password": "SecurePass003"
+}
+
+###############################################
+# Error Cases
+###############################################
+
+### Error 1: Register user with blank userId
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "userId": "",
+  "firstName": "Invalid",
+  "lastName": "User",
+  "email": "invalid@example.com",
+  "password": "Password123"
+}
+
+### Error 2: Register user with blank firstName
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "userId": "user-invalid-1",
+  "firstName": "",
+  "lastName": "User",
+  "email": "invalid@example.com",
+  "password": "Password123"
+}
+
+### Error 3: Register user with blank email
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "userId": "user-invalid-2",
+  "firstName": "Invalid",
+  "lastName": "User",
+  "email": "",
+  "password": "Password123"
+}
+
+### Error 4: Register user with short password (less than 8 characters)
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "userId": "user-invalid-3",
+  "firstName": "Invalid",
+  "lastName": "User",
+  "email": "invalid@example.com",
+  "password": "short"
+}
+
+### Error 5: Get non-existent user
+GET {{baseUrl}}/api/users/user-nonexistent
+Accept: {{mediaTypeV1}}
+
+### Error 6: Register duplicate user (same userId)
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "userId": "user-001",
+  "firstName": "Duplicate",
+  "lastName": "User",
+  "email": "duplicate@example.com",
+  "password": "Password123"
+}
+
+###############################################
+# Integration Test - User registers and rents bike
+###############################################
+
+### Step 1: Register user for rental
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: rental-flow-{{$timestamp}}
+
+{
+  "userId": "user-rental-001",
+  "firstName": "Rental",
+  "lastName": "Customer",
+  "email": "rental.customer@example.com",
+  "password": "RentalPass123"
+}
+
+### Step 2: Verify user exists
+GET {{baseUrl}}/api/users/user-rental-001
+Accept: {{mediaTypeV1}}
+
+### Step 3: Check available bikes nearby (assume user is in Amsterdam)
+GET {{baseUrl}}/api/bikes/nearby?lat=52.3676&lon=4.9041&radiusKm=5
+Accept: {{mediaTypeV1}}
+
+### Note: Rental flow would continue with rental commands (not implemented yet)
+# - Request rental
+# - Approve rental
+# - Complete rental

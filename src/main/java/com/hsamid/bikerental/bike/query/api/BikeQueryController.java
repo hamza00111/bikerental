@@ -1,8 +1,8 @@
 package com.hsamid.bikerental.bike.query.api;
 
-import com.hsamid.bikerental.common.valueobjects.BikeStatus;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
 import com.hsamid.bikerental.bike.query.readmodel.BikeReadModel;
-import com.hsamid.bikerental.bike.query.readmodel.BikeReadRepository;
+import com.hsamid.bikerental.bike.query.repository.BikeReadRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -12,13 +12,13 @@ import java.util.List;
 
 /**
  * REST controller for bike queries (read operations).
- * Follows CQRS pattern - only handles queries, not commands.
- * Reads from denormalized read models for optimal performance.
  */
 @RestController
 @RequestMapping("/api/bikes")
 public class BikeQueryController {
     private static final Logger log = LoggerFactory.getLogger(BikeQueryController.class);
+
+    private static final String MEDIA_TYPE_V1 = "application/vnd.bikerental.bike-v1+json";
 
     private final BikeReadRepository bikeReadRepository;
 
@@ -30,7 +30,7 @@ public class BikeQueryController {
      * List all bikes, optionally filtered by status.
      * GET /api/bikes?status=AVAILABLE
      */
-    @GetMapping
+    @GetMapping(produces = MEDIA_TYPE_V1)
     public ResponseEntity<List<BikeReadModel>> listBikes(
         @RequestParam(required = false) BikeStatus status
     ) {
@@ -49,7 +49,7 @@ public class BikeQueryController {
      * Get a specific bike by ID.
      * GET /api/bikes/{bikeId}
      */
-    @GetMapping("/{bikeId}")
+    @GetMapping(value = "/{bikeId}", produces = MEDIA_TYPE_V1)
     public ResponseEntity<BikeReadModel> getBike(@PathVariable String bikeId) {
         log.info("Querying bike: {}", bikeId);
 
@@ -68,7 +68,7 @@ public class BikeQueryController {
      * Find available bikes near a location.
      * GET /api/bikes/nearby?lat=40.7128&lon=-74.0060&radius=5
      */
-    @GetMapping("/nearby")
+    @GetMapping(value = "/nearby", produces = MEDIA_TYPE_V1)
     public ResponseEntity<List<BikeReadModel>> findNearbyBikes(
         @RequestParam double lat,
         @RequestParam double lon,

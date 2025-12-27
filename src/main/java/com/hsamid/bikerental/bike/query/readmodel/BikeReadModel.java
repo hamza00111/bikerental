@@ -1,7 +1,7 @@
 package com.hsamid.bikerental.bike.query.readmodel;
 
-import com.hsamid.bikerental.common.valueobjects.BikeStatus;
-import com.hsamid.bikerental.common.valueobjects.BikeType;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

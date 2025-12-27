@@ -3,6 +3,7 @@ package com.hsamid.bikerental.bike.command.application;
 import com.hsamid.bikerental.bike.command.domain.Bike;
 import com.hsamid.bikerental.bike.command.domain.commands.*;
 import com.hsamid.bikerental.bike.command.domain.exception.BikeAlreadyExistsException;
+import com.hsamid.bikerental.common.application.CommandHandler;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
 import com.hsamid.bikerental.common.messaging.EventBus;
@@ -14,21 +15,15 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 @Component
-public class BikeCommandHandler {
+public class BikeCommandHandler extends CommandHandler<String> {
+
     private static final Logger log = LoggerFactory.getLogger(BikeCommandHandler.class);
 
-    private final EventStore eventStore;
-    private final EventBus eventBus;
-
-    public BikeCommandHandler(EventStore eventStore, EventBus eventBus) {
-        this.eventStore = eventStore;
-        this.eventBus = eventBus;
+    public BikeCommandHandler(EventStore<String> eventStore, EventBus eventBus) {
+        super(eventStore, eventBus);
     }
 
     public void handleRegisterBike(RegisterBikeCommand command) {
-        if (command.bikeId() == null || command.bikeType() == null) {
-            throw new IllegalArgumentException("Invalid command parameters");
-        }
         log.info("Handling RegisterBikeCommand for bike: {}", command.bikeId());
         List<DomainEvent> existingEvents = eventStore.getEventsForAggregate(command.bikeId());
         if (!existingEvents.isEmpty()) {
@@ -86,22 +81,6 @@ public class BikeCommandHandler {
         }
 
         return Bike.fromHistory(bikeId, existingEvents);
-    }
-
-    private void persistAndPublishEvents(String aggregateId, Bike bike, long expectedVersion) {
-        List<DomainEvent> events = bike.getUncommittedEvents();
-        log.info("Generated {} events", events.size());
-
-        eventStore.saveEvents(aggregateId, events, expectedVersion);
-        log.info("Saved events to event store");
-
-        events.forEach(event -> {
-            log.debug("Publishing event: {}", event.getEventType());
-            eventBus.publish(event);
-        });
-        log.info("Published events to event bus");
-
-        bike.markEventsAsCommitted();
     }
 
 }

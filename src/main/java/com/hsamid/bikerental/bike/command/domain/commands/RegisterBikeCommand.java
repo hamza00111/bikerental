@@ -1,7 +1,7 @@
 package com.hsamid.bikerental.bike.command.domain.commands;
 
-import com.hsamid.bikerental.common.valueobjects.BikeType;
-import com.hsamid.bikerental.common.valueobjects.Location;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
+import com.hsamid.bikerental.common.valueobjects.bike.Location;
 
 /**
  * Command to register a new bike in the system.
