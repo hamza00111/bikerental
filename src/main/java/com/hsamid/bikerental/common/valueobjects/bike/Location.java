@@ -1,4 +1,4 @@
-package com.hsamid.bikerental.common.valueobjects;
+package com.hsamid.bikerental.common.valueobjects.bike;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;

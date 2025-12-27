@@ -1,34 +1,9 @@
 [
   {
-    "type": "enum",
-    "name": "BikeType",
-    "namespace": "com.hsamid.bikerental.avro",
-    "doc": "Types of bikes available for rental",
-    "symbols": ["MOUNTAIN", "CITY", "ELECTRIC", "KIDS"]
-  },
-  {
-    "type": "record",
-    "name": "Location",
-    "namespace": "com.hsamid.bikerental.avro",
-    "doc": "GPS coordinates",
-    "fields": [
-      {
-        "name": "latitude",
-        "type": "double",
-        "doc": "Latitude coordinate (-90 to 90)"
-      },
-      {
-        "name": "longitude",
-        "type": "double",
-        "doc": "Longitude coordinate (-180 to 180)"
-      }
-    ]
-  },
-  {
     "type": "record",
     "name": "EventMetadata",
     "namespace": "com.hsamid.bikerental.avro",
-    "doc": "Common metadata for all domain events",
+    "doc": "Common metadata for all domain events (imported from common-types.avsc)",
     "fields": [
       {
         "name": "eventId",
@@ -70,6 +45,31 @@
         "doc": "Type of the event (simple class name)"
       }
     ]
+  },
+  {
+    "type": "record",
+    "name": "Location",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "GPS coordinates (imported from common-types.avsc)",
+    "fields": [
+      {
+        "name": "latitude",
+        "type": "double",
+        "doc": "Latitude coordinate (-90 to 90)"
+      },
+      {
+        "name": "longitude",
+        "type": "double",
+        "doc": "Longitude coordinate (-180 to 180)"
+      }
+    ]
+  },
+  {
+    "type": "enum",
+    "name": "BikeType",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "Types of bikes available for rental",
+    "symbols": ["MOUNTAIN", "CITY", "ELECTRIC", "KIDS"]
   },
   {
     "type": "record",

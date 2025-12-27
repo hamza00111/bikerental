@@ -1,7 +1,7 @@
 package com.hsamid.bikerental.bike.command.domain.exception;
 
 import com.hsamid.bikerental.common.domain.exception.BusinessException;
-import com.hsamid.bikerental.common.valueobjects.BikeStatus;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
 import lombok.Getter;
 
 /**

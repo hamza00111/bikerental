@@ -4,9 +4,9 @@ import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.bike.command.domain.exception.InvalidBikeStateException;
 import com.hsamid.bikerental.common.domain.AggregateRoot;
 import com.hsamid.bikerental.common.domain.DomainEvent;
-import com.hsamid.bikerental.common.valueobjects.BikeStatus;
-import com.hsamid.bikerental.common.valueobjects.BikeType;
-import com.hsamid.bikerental.common.valueobjects.Location;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
+import com.hsamid.bikerental.common.valueobjects.bike.Location;
 import lombok.Getter;
 
 import java.util.List;

@@ -1,0 +1,206 @@
+### Bike API - HTTP Requests
+### Base URL and common variables
+@baseUrl = http://localhost:8080
+@mediaTypeV1 = application/vnd.bikerental.bike-v1+json
+@correlationId = {{$uuid}}
+
+###############################################
+# BIKE COMMAND API (Write Operations)
+###############################################
+
+### 1. Register a new bike
+POST {{baseUrl}}/api/bikes
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "bikeId": "bike-2b6cb0f4-f18c-47c5-99f8-8706a3dcb44c",
+  "bikeType": "MOUNTAIN",
+  "latitude": 52.3676,
+  "longitude": 4.9041
+}
+
+### 2. Register another bike (City Bike)
+POST {{baseUrl}}/api/bikes
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "bikeId": "bike-002",
+  "bikeType": "CITY",
+  "latitude": 40.7128,
+  "longitude": -74.0060
+}
+
+### 3. Register an Electric Bike
+POST {{baseUrl}}/api/bikes
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "bikeId": "bike-003",
+  "bikeType": "ELECTRIC",
+  "latitude": 51.5074,
+  "longitude": -0.1278
+}
+
+### 4. Update bike location
+PUT {{baseUrl}}/api/bikes/bike-2b6cb0f4-f18c-47c5-99f8-8706a3dcb44c/location?lon=4.9100&lat=52.3700
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+### 5. Update bike location (with different coordinates)
+PUT {{baseUrl}}/api/bikes/bike-002/location?lon=-74.0100&lat=40.7200
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+### 6. Mark bike for maintenance
+PUT {{baseUrl}}/api/bikes/bike-2b6cb0f4-f18c-47c5-99f8-8706a3dcb44c/maintenance
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+### 7. Complete bike maintenance
+PUT {{baseUrl}}/api/bikes/bike-2b6cb0f4-f18c-47c5-99f8-8706a3dcb44c/complete-maintenance
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+### 8. Retire a bike
+DELETE {{baseUrl}}/api/bikes/bike-003/retire
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+###############################################
+# BIKE QUERY API (Read Operations)
+###############################################
+
+### 9. Get all bikes
+GET {{baseUrl}}/api/bikes
+Accept: {{mediaTypeV1}}
+
+### 10. Get all available bikes
+GET {{baseUrl}}/api/bikes?status=AVAILABLE
+Accept: {{mediaTypeV1}}
+
+### 11. Get all bikes in maintenance
+GET {{baseUrl}}/api/bikes?status=MAINTENANCE
+Accept: {{mediaTypeV1}}
+
+### 12. Get a specific bike by ID
+GET {{baseUrl}}/api/bikes/bike-001
+Accept: {{mediaTypeV1}}
+
+### 13. Get another bike by ID
+GET {{baseUrl}}/api/bikes/bike-002
+Accept: {{mediaTypeV1}}
+
+### 14. Find bikes near Amsterdam
+GET {{baseUrl}}/api/bikes/nearby?lat=52.3676&lon=4.9041&radiusKm=10
+Accept: {{mediaTypeV1}}
+
+### 15. Find bikes near New York City
+GET {{baseUrl}}/api/bikes/nearby?lat=40.7128&lon=-74.0060&radiusKm=5
+Accept: {{mediaTypeV1}}
+
+### 16. Find bikes near London (default radius 5km)
+GET {{baseUrl}}/api/bikes/nearby?lat=51.5074&lon=-0.1278
+Accept: {{mediaTypeV1}}
+
+###############################################
+# Test Scenarios - Full Workflow
+###############################################
+
+### Scenario 1: Register bike, update location, mark for maintenance, complete maintenance
+# Step 1: Register bike
+POST {{baseUrl}}/api/bikes
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: scenario-1-{{$timestamp}}
+
+{
+  "bikeId": "bike-scenario-1",
+  "bikeType": "MOUNTAIN",
+  "latitude": 52.3676,
+  "longitude": 4.9041
+}
+
+### Step 2: Verify bike was registered
+GET {{baseUrl}}/api/bikes/bike-scenario-1
+Accept: {{mediaTypeV1}}
+
+### Step 3: Update bike location
+PUT {{baseUrl}}/api/bikes/bike-scenario-1/location?lon=4.9200&lat=52.3800
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: scenario-1-{{$timestamp}}
+
+### Step 4: Mark for maintenance
+PUT {{baseUrl}}/api/bikes/bike-scenario-1/maintenance
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: scenario-1-{{$timestamp}}
+
+### Step 5: Verify bike is in maintenance
+GET {{baseUrl}}/api/bikes/bike-scenario-1
+Accept: {{mediaTypeV1}}
+
+### Step 6: Complete maintenance
+PUT {{baseUrl}}/api/bikes/bike-scenario-1/complete-maintenance
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: scenario-1-{{$timestamp}}
+
+### Step 7: Verify bike is available again
+GET {{baseUrl}}/api/bikes/bike-scenario-1
+Accept: {{mediaTypeV1}}
+
+###############################################
+# Error Cases
+###############################################
+
+### Error 1: Register bike with invalid coordinates (latitude > 90)
+POST {{baseUrl}}/api/bikes
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "bikeId": "bike-invalid-1",
+  "bikeType": "CITY",
+  "latitude": 95.0,
+  "longitude": 4.9041
+}
+
+### Error 2: Register bike with invalid coordinates (longitude < -180)
+POST {{baseUrl}}/api/bikes
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "bikeId": "bike-invalid-2",
+  "bikeType": "CITY",
+  "latitude": 52.3676,
+  "longitude": -200.0
+}
+
+### Error 3: Get non-existent bike
+GET {{baseUrl}}/api/bikes/bike-nonexistent
+Accept: {{mediaTypeV1}}
+
+### Error 4: Update location of non-existent bike
+PUT {{baseUrl}}/api/bikes/bike-nonexistent/location?lon=4.9041&lat=52.3676
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+### Error 5: Register duplicate bike (same ID)
+POST {{baseUrl}}/api/bikes
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "bikeId": "bike-001",
+  "bikeType": "CITY",
+  "latitude": 52.3676,
+  "longitude": 4.9041
+}

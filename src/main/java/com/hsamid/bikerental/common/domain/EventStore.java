@@ -8,7 +8,7 @@ import java.util.List;
  * Event Store interface for persisting and retrieving domain events.
  * This is the core of event sourcing - all aggregate state changes are stored as events.
  */
-public interface EventStore {
+public interface EventStore<T> {
 
     /**
      * Save new events for an aggregate with optimistic locking.
@@ -18,7 +18,7 @@ public interface EventStore {
      * @param expectedVersion Expected current version of the aggregate (-1 for new aggregates)
      * @throws ConcurrencyException if expectedVersion doesn't match actual version
      */
-    void saveEvents(String aggregateId, List<DomainEvent> events, long expectedVersion);
+    void saveEvents(T aggregateId, List<DomainEvent> events, long expectedVersion);
 
     /**
      * Retrieve all events for an aggregate.
@@ -26,7 +26,7 @@ public interface EventStore {
      * @param aggregateId The aggregate identifier
      * @return List of all events in chronological order
      */
-    List<DomainEvent> getEventsForAggregate(String aggregateId);
+    List<DomainEvent> getEventsForAggregate(T aggregateId);
 
     /**
      * Retrieve events for an aggregate starting from a specific version.
@@ -36,5 +36,5 @@ public interface EventStore {
      * @param fromVersion Start from this version (inclusive)
      * @return List of events from the specified version onwards
      */
-    List<DomainEvent> getEventsForAggregate(String aggregateId, long fromVersion);
+    List<DomainEvent> getEventsForAggregate(T aggregateId, long fromVersion);
 }

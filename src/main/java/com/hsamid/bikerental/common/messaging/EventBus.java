@@ -21,5 +21,5 @@ public interface EventBus {
      * @param eventType The type of event to subscribe to
      * @param handler The handler to invoke when events of this type are published
      */
-    void subscribe(Class<? extends DomainEvent> eventType, EventHandler handler);
+    void subscribe(Class<? extends DomainEvent> eventType, EventHandler<?> handler);
 }

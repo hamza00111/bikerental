@@ -1,11 +1,10 @@
 package com.hsamid.bikerental.bike.query.projections;
 
 import com.hsamid.bikerental.bike.command.domain.events.*;
-import com.hsamid.bikerental.common.domain.DomainEvent;
-import com.hsamid.bikerental.common.valueobjects.BikeStatus;
-import com.hsamid.bikerental.common.messaging.EventHandler;
 import com.hsamid.bikerental.bike.query.readmodel.BikeReadModel;
-import com.hsamid.bikerental.bike.query.readmodel.BikeReadRepository;
+import com.hsamid.bikerental.bike.query.repository.BikeReadRepository;
+import com.hsamid.bikerental.common.messaging.EventHandler;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -22,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * - Eventually consistent with the event store
  */
 @Component
-public class BikeProjection implements EventHandler {
+public class BikeProjection implements EventHandler<BikeEvent> {
     private static final Logger log = LoggerFactory.getLogger(BikeProjection.class);
 
     private final BikeReadRepository readRepository;
@@ -36,14 +35,13 @@ public class BikeProjection implements EventHandler {
      */
     @Override
     @Transactional
-    public void handle(DomainEvent event) {
+    public void handle(BikeEvent event) {
         switch (event) {
             case BikeRegisteredEvent e -> on(e);
             case BikeMarkedForMaintenanceEvent e -> on(e);
             case BikeMaintenanceCompletedEvent e -> on(e);
             case BikeRetiredEvent e -> on(e);
             case BikeLocationUpdatedEvent e -> on(e);
-            default -> log.debug("Unhandled event type in BikeProjection: {}", event.getEventType());
         }
     }
 

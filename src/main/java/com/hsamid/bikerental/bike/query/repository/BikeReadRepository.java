@@ -1,6 +1,7 @@
-package com.hsamid.bikerental.bike.query.readmodel;
+package com.hsamid.bikerental.bike.query.repository;
 
-import com.hsamid.bikerental.common.valueobjects.BikeStatus;
+import com.hsamid.bikerental.bike.query.readmodel.BikeReadModel;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;

@@ -1,8 +1,9 @@
-package com.hsamid.bikerental.common.messaging;
+package com.hsamid.bikerental.bike.command.infrastructure.messaging;
 
 import com.hsamid.bikerental.avro.EventMetadata;
 import com.hsamid.bikerental.avro.Location;
 import com.hsamid.bikerental.common.domain.DomainEvent;
+import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import org.apache.avro.specific.SpecificRecord;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +21,7 @@ import java.time.ZoneId;
  * - Kafka streams events as Avro for efficiency and schema evolution
  */
 @Component
-public class AvroEventMapper {
+public class BikeAvroEventMapper {
 
     /**
      * Convert a domain event to its Avro representation.
@@ -126,7 +127,7 @@ public class AvroEventMapper {
      * Map domain BikeType to Avro BikeType.
      */
     private com.hsamid.bikerental.avro.BikeType mapBikeType(
-            com.hsamid.bikerental.common.valueobjects.BikeType domain) {
+            BikeType domain) {
 
         return com.hsamid.bikerental.avro.BikeType.valueOf(domain.name());
     }
@@ -135,7 +136,7 @@ public class AvroEventMapper {
      * Map domain Location to Avro Location.
      */
     private Location mapLocation(
-            com.hsamid.bikerental.common.valueobjects.Location domain) {
+            com.hsamid.bikerental.common.valueobjects.bike.Location domain) {
 
         return Location.newBuilder()
                 .setLatitude(domain.latitude())
@@ -186,14 +187,14 @@ public class AvroEventMapper {
         EventMetadata metadata = avro.getMetadata();
 
         return new com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent(
-                metadata.getEventId(),
-                avro.getBikeId(),
+                metadata.getEventId().toString(),
+                avro.getBikeId().toString(),
                 mapBikeTypeToDomain(avro.getBikeType()),
                 mapLocationToDomain(avro.getLocation()),
                 toLocalDateTime(metadata.getOccurredOn()),
                 metadata.getEventVersion(),
-                metadata.getCorrelationId(),
-                metadata.getCausationId() != null ? metadata.getCausationId() : null
+                metadata.getCorrelationId().toString(),
+                metadata.getCausationId() != null ? metadata.getCausationId().toString() : null
         );
     }
 
@@ -207,12 +208,12 @@ public class AvroEventMapper {
         com.hsamid.bikerental.avro.Location newLocation = avro.getNewLocation();
 
         return new com.hsamid.bikerental.bike.command.domain.events.BikeLocationUpdatedEvent(
-                metadata.getEventId(),
-                avro.getBikeId(),
+                metadata.getEventId().toString(),
+                avro.getBikeId().toString(),
                 toLocalDateTime(metadata.getOccurredOn()),
                 metadata.getEventVersion(),
-                metadata.getCorrelationId(),
-                metadata.getCausationId() != null ? metadata.getCausationId() : null,
+                metadata.getCorrelationId().toString(),
+                metadata.getCausationId() != null ? metadata.getCausationId().toString() : null,
                 newLocation.getLongitude(),
                 newLocation.getLatitude()
         );
@@ -227,12 +228,12 @@ public class AvroEventMapper {
         EventMetadata metadata = avro.getMetadata();
 
         return new com.hsamid.bikerental.bike.command.domain.events.BikeMarkedForMaintenanceEvent(
-                metadata.getEventId(),
-                avro.getBikeId(),
+                metadata.getEventId().toString(),
+                avro.getBikeId().toString(),
                 toLocalDateTime(metadata.getOccurredOn()),
                 metadata.getEventVersion(),
-                metadata.getCorrelationId(),
-                metadata.getCausationId() != null ? metadata.getCausationId() : null
+                metadata.getCorrelationId().toString(),
+                metadata.getCausationId() != null ? metadata.getCausationId().toString() : null
         );
     }
 
@@ -245,12 +246,12 @@ public class AvroEventMapper {
         EventMetadata metadata = avro.getMetadata();
 
         return new com.hsamid.bikerental.bike.command.domain.events.BikeMaintenanceCompletedEvent(
-                metadata.getEventId(),
-                avro.getBikeId(),
+                metadata.getEventId().toString(),
+                avro.getBikeId().toString(),
                 toLocalDateTime(metadata.getOccurredOn()),
                 metadata.getEventVersion(),
-                metadata.getCorrelationId(),
-                metadata.getCausationId() != null ? metadata.getCausationId() : null
+                metadata.getCorrelationId().toString(),
+                metadata.getCausationId() != null ? metadata.getCausationId().toString() : null
         );
     }
 
@@ -263,31 +264,31 @@ public class AvroEventMapper {
         EventMetadata metadata = avro.getMetadata();
 
         return new com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent(
-                metadata.getEventId(),
-                avro.getBikeId(),
+                metadata.getEventId().toString(),
+                avro.getBikeId().toString(),
                 toLocalDateTime(metadata.getOccurredOn()),
                 metadata.getEventVersion(),
-                metadata.getCorrelationId(),
-                metadata.getCausationId() != null ? metadata.getCausationId() : null
+                metadata.getCorrelationId().toString(),
+                metadata.getCausationId() != null ? metadata.getCausationId().toString() : null
         );
     }
 
     /**
      * Map Avro BikeType to domain BikeType.
      */
-    private com.hsamid.bikerental.common.valueobjects.BikeType mapBikeTypeToDomain(
+    private BikeType mapBikeTypeToDomain(
             com.hsamid.bikerental.avro.BikeType avro) {
 
-        return com.hsamid.bikerental.common.valueobjects.BikeType.valueOf(avro.name());
+        return BikeType.valueOf(avro.name());
     }
 
     /**
      * Map Avro Location to domain Location.
      */
-    private com.hsamid.bikerental.common.valueobjects.Location mapLocationToDomain(
+    private com.hsamid.bikerental.common.valueobjects.bike.Location mapLocationToDomain(
             Location avro) {
 
-        return new com.hsamid.bikerental.common.valueobjects.Location(
+        return new com.hsamid.bikerental.common.valueobjects.bike.Location(
                 avro.getLatitude(),
                 avro.getLongitude()
         );
