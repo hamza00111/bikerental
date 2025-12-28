@@ -2,6 +2,7 @@
 ### Base URL and common variables
 @baseUrl = http://localhost:8080
 @mediaTypeV1 = application/vnd.bikerental.user-v1+json
+@authMediaTypeV1 = application/vnd.bikerental.auth-v1+json
 @correlationId = {{$uuid}}
 
 ###############################################
@@ -29,11 +30,11 @@ Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 {
-  "userId": "user-002",
-  "firstName": "Jane",
-  "lastName": "Smith",
-  "email": "jane.smith@example.com",
-  "password": "AnotherSecurePass456"
+  "userId": "user-dbac0438-ec56-4634-827c-f6a465a9206b",
+  "firstName": "Hamza",
+  "lastName": "Samid",
+  "email": "hamza00111@gmail.com",
+  "password": "11235813213455"
 }
 
 ### 3. Register user with strong password
@@ -55,16 +56,56 @@ X-Correlation-ID: {{$uuid}}
 ###############################################
 
 ### 4. Get user by ID
-GET {{baseUrl}}/api/users/user-79b8a473-ff78-484a-a81a-3e9573b932f6
+GET {{baseUrl}}/api/users/user-dbac0438-ec56-4634-827c-f6a465a9206b
 Accept: {{mediaTypeV1}}
 
 ### 5. Get another user by ID
-GET {{baseUrl}}/api/users/user-002
+GET {{baseUrl}}/api/users/user-dbac0438-ec56-4634-827c-f6a465a9206b
 Accept: {{mediaTypeV1}}
 
 ### 6. Get user by ID (third user)
 GET {{baseUrl}}/api/users/user-003
 Accept: {{mediaTypeV1}}
+
+###############################################
+# EMAIL VERIFICATION & AUTHENTICATION
+###############################################
+
+### 7. Verify email with token (use token from registration email/logs)
+# Replace userId and token with actual values from registration
+GET {{baseUrl}}/api/auth/verify-email?userId=user-dbac0438-ec56-4634-827c-f6a465a9206b&token=your-verification-token-here
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{correlationId}}
+
+### 8. Resend verification email
+POST {{baseUrl}}/api/auth/resend-verification
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "userId": "user-dbac0438-ec56-4634-827c-f6a465a9206b"
+}
+
+### 9. Verify email with invalid token (should return 400)
+GET {{baseUrl}}/api/auth/verify-email?userId=user-dbac0438-ec56-4634-827c-f6a465a9206b&token=invalid-token-12345
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{correlationId}}
+
+### 10. Verify email for non-existent user (should return 404)
+GET {{baseUrl}}/api/auth/verify-email?userId=user-nonexistent&token=any-token
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{correlationId}}
+
+### 11. Resend verification email for already verified user (should return 400)
+POST {{baseUrl}}/api/auth/resend-verification
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{correlationId}}
+
+{
+  "userId": "user-already-verified"
+}
 
 ###############################################
 # Test Scenarios - Full Workflow
@@ -240,3 +281,90 @@ Accept: {{mediaTypeV1}}
 # - Request rental
 # - Approve rental
 # - Complete rental
+
+###############################################
+# Email Verification Complete Workflow
+###############################################
+
+### Scenario 3: Complete Email Verification Flow
+# Step 1: Register new user
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: email-verification-flow-{{$timestamp}}
+
+{
+  "userId": "user-email-verify-test",
+  "firstName": "Email",
+  "lastName": "Verification",
+  "email": "email.verify@example.com",
+  "password": "VerifyPassword123"
+}
+
+### Step 2: Check user status (should be NOT_VERIFIED)
+GET {{baseUrl}}/api/users/user-email-verify-test
+Accept: {{mediaTypeV1}}
+
+### Step 3: Get verification token from console logs or email
+# Look for the verification token in the application logs
+# Copy the token from the verification URL
+
+### Step 4: Verify email with token (replace with actual token from logs)
+GET {{baseUrl}}/api/auth/verify-email?userId=user-email-verify-test&token=PASTE-TOKEN-HERE
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+### Step 5: Check user status again (should be VERIFIED)
+GET {{baseUrl}}/api/users/user-email-verify-test
+Accept: {{mediaTypeV1}}
+
+### Step 6: Try to verify again with same token (should return "already verified" message)
+GET {{baseUrl}}/api/auth/verify-email?userId=user-email-verify-test&token=PASTE-TOKEN-HERE
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+###############################################
+# Resend Verification Email Workflow
+###############################################
+
+### Scenario 4: Resend Verification Email
+# Step 1: Register new user who needs to resend verification
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: resend-flow-{{$timestamp}}
+
+{
+  "userId": "user-resend-test",
+  "firstName": "Resend",
+  "lastName": "Test",
+  "email": "resend.test@example.com",
+  "password": "ResendPassword123"
+}
+
+### Step 2: Resend verification email (generates new token)
+POST {{baseUrl}}/api/auth/resend-verification
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "userId": "user-dbac0438-ec56-4634-827c-f6a465a9206b"
+}
+
+### Step 3: Get new verification token from console logs
+
+### Step 4: Verify email with new token
+GET {{baseUrl}}/api/auth/verify-email?userId=user-resend-test&token=PASTE-NEW-TOKEN-HERE
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+### Step 5: Try to resend verification for already verified user (should fail with 400)
+POST {{baseUrl}}/api/auth/resend-verification
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "userId": "dbac0438-ec56-4634-827c-f6a465a9206b"
+}

@@ -1,0 +1,33 @@
+spring:
+  # JPA configuration for PostgreSQL
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+
+  # MongoDB configuration (will be overridden by Testcontainers)
+  data:
+    mongodb:
+      auto-index-creation: true
+
+  # Kafka configuration (disable for tests)
+  kafka:
+    enabled: false
+
+  # Mail configuration - not used (ConsoleEmailService logs to console)
+  # No SMTP configuration needed for test profile
+
+bikerental:
+  app:
+    base-url: http://localhost:8080
+
+logging:
+  level:
+    com.hsamid.bikerental: DEBUG
+    org.springframework.data.mongodb: DEBUG
+    org.testcontainers: INFO

@@ -3,10 +3,13 @@ package com.hsamid.bikerental.user.command.domain;
 import com.hsamid.bikerental.common.domain.AggregateRoot;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
-import com.hsamid.bikerental.user.command.domain.events.UserEvent;
-import com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent;
-import com.hsamid.bikerental.user.command.domain.exception.InvalidUserStateException;
+import com.hsamid.bikerental.common.valueobjects.user.VerificationToken;
+import com.hsamid.bikerental.user.command.domain.events.*;
+import com.hsamid.bikerental.user.command.domain.exception.*;
 import lombok.Getter;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 public class User extends AggregateRoot {
@@ -16,6 +19,7 @@ public class User extends AggregateRoot {
     private String lastName;
     private String email;
     private UserStatus status;
+    private VerificationToken verificationToken;
 
     /**
      * Protected constructor for subclasses.
@@ -52,7 +56,74 @@ public class User extends AggregateRoot {
         User user = new User(userId);
         user.applyEvent(new UserRegisteredEvent(userId, firstName, lastName, email, password, UserStatus.NOT_VERIFIED));
 
+        VerificationToken token = VerificationToken.generate();
+        user.applyEvent(new VerificationTokenGeneratedEvent(userId, token.token(), token.expiresAt()));
+
         return user;
+    }
+
+    /**
+     * Static factory method for rehydrating from event history.
+     */
+    public static User fromHistory(String userId, List<DomainEvent> history) {
+        if (history.isEmpty()) {
+            throw new IllegalArgumentException("Cannot rehydrate user with empty event history");
+        }
+
+        User user = new User(userId);
+        user.loadFromHistory(history);
+        return user;
+    }
+
+    /**
+     * Verify email with token.
+     * Business rules:
+     * - User must not already be verified
+     * - Token must be valid and not expired
+     */
+    public void verifyEmail(String tokenToValidate) {
+        // Business rule: Cannot verify already verified user
+        if (status == UserStatus.VERIFIED) {
+            throw new EmailAlreadyVerifiedException(userId);
+        }
+
+        // Business rule: Must have a verification token
+        if (verificationToken == null) {
+            throw new InvalidUserStateException(
+                "User " + userId + " has no verification token"
+            );
+        }
+
+        // Business rule: Token must not be expired
+        if (verificationToken.isExpired()) {
+            throw new VerificationTokenExpiredException(
+                userId, verificationToken.expiresAt()
+            );
+        }
+
+        // Business rule: Token must match
+        if (!verificationToken.token().equals(tokenToValidate)) {
+            throw new InvalidVerificationTokenException(userId);
+        }
+
+        // Apply verification event
+        applyEvent(new UserEmailVerifiedEvent(userId, LocalDateTime.now()));
+    }
+
+    /**
+     * Generate new verification token (for resend).
+     * Business rules:
+     * - User must not already be verified
+     */
+    public void generateNewVerificationToken() {
+        if (status == UserStatus.VERIFIED) {
+            throw new EmailAlreadyVerifiedException(userId);
+        }
+
+        VerificationToken newToken = VerificationToken.generate();
+        applyEvent(new VerificationTokenGeneratedEvent(
+            userId, newToken.token(), newToken.expiresAt()
+        ));
     }
 
     @Override
@@ -66,6 +137,9 @@ public class User extends AggregateRoot {
 
         switch (userEvent) {
             case UserRegisteredEvent e -> apply(e);
+            case VerificationTokenGeneratedEvent e -> apply(e);
+            case UserEmailVerifiedEvent e -> apply(e);
+            case VerificationEmailSentEvent e -> apply(e);
         }
     }
 
@@ -74,5 +148,22 @@ public class User extends AggregateRoot {
         this.lastName = event.getLastName();
         this.email = event.getEmail();
         this.status = event.getStatus();
+    }
+
+    private void apply(VerificationTokenGeneratedEvent event) {
+        this.verificationToken = new VerificationToken(
+            event.getToken(),
+            event.getExpiresAt()
+        );
+    }
+
+    private void apply(UserEmailVerifiedEvent event) {
+        this.status = UserStatus.VERIFIED;
+        this.verificationToken = null;
+    }
+
+    private void apply(VerificationEmailSentEvent event) {
+        // This is for audit trail only, no state change needed
+        // Could track "lastEmailSentAt" if needed for rate limiting
     }
 }

@@ -43,10 +43,15 @@ public class Bike extends AggregateRoot {
      * @return New Bike aggregate with BikeRegisteredEvent applied
      */
     public static Bike register(String bikeId, BikeType bikeType, Location location) {
-        Objects.requireNonNull(bikeId, "Bike ID cannot be null");
-        Objects.requireNonNull(bikeType, "Bike type cannot be null");
-        Objects.requireNonNull(location, "Location cannot be null");
-
+        if (bikeId == null) {
+            throw new IllegalArgumentException("Bike ID cannot be null");
+        }
+        if (bikeType == null) {
+            throw new IllegalArgumentException("Bike type cannot be null");
+        }
+        if (location == null) {
+            throw new IllegalArgumentException("Location cannot be null");
+        }
         if (bikeId.isBlank()) {
             throw new IllegalArgumentException("Bike ID cannot be empty");
         }
@@ -135,7 +140,7 @@ public class Bike extends AggregateRoot {
     }
 
     /**
-     ** Update the GPS location of the bike.
+     * * Update the GPS location of the bike.
      */
     public void updateLocation(double longitude, double latitude) {
         if (status == BikeStatus.RETIRED) {
@@ -198,7 +203,7 @@ public class Bike extends AggregateRoot {
     }
 
     private void apply(BikeLocationUpdatedEvent event) {
-        this.location = new Location(event.getLongitude(), event.getLatitude());
+        this.location = new Location(event.getLatitude(), event.getLongitude());
     }
 
 }

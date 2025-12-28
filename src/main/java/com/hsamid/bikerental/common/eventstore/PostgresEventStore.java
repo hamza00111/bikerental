@@ -77,7 +77,7 @@ public class PostgresEventStore implements EventStore<String> {
                 event.getEventId(),
                 aggregateId,
                 aggregateType,
-                event.getEventType(),
+                event.getClass().getName(),  // Store full class name for deserialization
                 version,
                 eventData,
                 event.getOccurredOn()
@@ -133,7 +133,8 @@ public class PostgresEventStore implements EventStore<String> {
             String eventData = rs.getString("event_data");
             String eventType = rs.getString("event_type");
 
-            Class<?> eventClass = Class.forName("com.hsamid.bikerental.bike.command.domain.events." + eventType);
+            // eventType now contains the full class name (e.g., com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent)
+            Class<?> eventClass = Class.forName(eventType);
             return (DomainEvent) objectMapper.readValue(eventData, eventClass);
         } catch (Exception e) {
             log.error("Failed to deserialize event", e);

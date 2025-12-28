@@ -1,5 +1,6 @@
 package com.hsamid.bikerental.user.query.api;
 
+import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
 import com.hsamid.bikerental.user.query.readmodel.UserReadModel;
 import com.hsamid.bikerental.user.query.repository.UserReadRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -40,10 +41,15 @@ public class UserQueryController {
             String userId,
             String firstName,
             String lastName,
-            String email
+            String email,
+            UserStatus status
     ) {
         static UserSummaryResponse from(UserReadModel user) {
-            return new UserSummaryResponse(user.getUserId(), user.getFirstName(), user.getLastName(), user.getEmail());
+            return new UserSummaryResponse(user.getUserId(),
+                    user.getFirstName(),
+                    user.getLastName(),
+                    user.getEmail(),
+                    user.getStatus());
         }
     }
 }
