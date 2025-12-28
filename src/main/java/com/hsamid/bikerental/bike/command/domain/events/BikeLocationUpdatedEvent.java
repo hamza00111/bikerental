@@ -17,7 +17,7 @@ public final class BikeLocationUpdatedEvent extends BikeEvent {
                                     double latitude) {
         super(bikeId);
         this.bikeId = bikeId;
-        this.newLocation = new Location(longitude, latitude);
+        this.newLocation = new Location(latitude, longitude);
     }
 
     public BikeLocationUpdatedEvent(
@@ -32,7 +32,7 @@ public final class BikeLocationUpdatedEvent extends BikeEvent {
     ) {
         super(eventId, bikeId, occurredOn, eventVersion, correlationId, causationId);
         this.bikeId = bikeId;
-        this.newLocation = new Location(longitude, latitude);
+        this.newLocation = new Location(latitude, longitude);
     }
 
     // Convenience getters for latitude and longitude

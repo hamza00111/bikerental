@@ -11,4 +11,7 @@ public interface UserReadRepository extends MongoRepository<UserReadModel, Strin
 
     Optional<UserReadModel> findByUserId(String userId);
 
+    Optional<UserReadModel> findByEmail(String email);
+
+    Optional<UserReadModel> findByVerificationToken(String token);
 }

@@ -6,7 +6,10 @@ import java.time.LocalDateTime;
 
 public sealed abstract class UserEvent extends DomainEvent
     permits
-        UserRegisteredEvent
+        UserRegisteredEvent,
+        VerificationTokenGeneratedEvent,
+        UserEmailVerifiedEvent,
+        VerificationEmailSentEvent
 {
     protected UserEvent(String aggregateId) {
         super(aggregateId);

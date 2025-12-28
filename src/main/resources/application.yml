@@ -5,8 +5,8 @@ spring:
   # PostgreSQL Configuration (Event Store ONLY - source of truth)
   datasource:
     url: jdbc:postgresql://localhost:5432/bikerental
-    username: postgres
-    password: postgres
+    username: bikerental
+    password: bikerental
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
@@ -29,7 +29,7 @@ spring:
   # MongoDB Configuration (Read Models ONLY - query side)
   data:
     mongodb:
-      uri: mongodb://localhost:27017/bikerental
+      uri: mongodb://bikerental:bikerental@localhost:27017/bikerental?authSource=admin
       auto-index-creation: true  # Automatically create indexes
 
   # Liquibase Configuration (Event Store schema only)
@@ -45,6 +45,23 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+
+  # Mail Configuration (MailHog for local testing)
+  mail:
+    host: localhost
+    port: 1025
+    username:
+    password:
+    from: noreply@bikerental.com
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 
 # Server Configuration
 server:
@@ -64,3 +81,5 @@ logging:
 bikerental:
   event-sourcing:
     snapshot-threshold: 100
+  app:
+    base-url: ${APP_BASE_URL:http://localhost:8080}

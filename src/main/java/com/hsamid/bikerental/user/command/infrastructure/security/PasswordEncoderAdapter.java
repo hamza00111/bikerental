@@ -1,4 +1,4 @@
-package com.hsamid.bikerental.user.command.infrastructure;
+package com.hsamid.bikerental.user.command.infrastructure.security;
 
 import com.hsamid.bikerental.user.command.domain.commands.EncodePassword;
 import org.springframework.security.crypto.password.PasswordEncoder;

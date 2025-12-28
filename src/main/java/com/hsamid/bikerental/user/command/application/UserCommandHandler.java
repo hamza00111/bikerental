@@ -5,9 +5,8 @@ import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.user.command.domain.User;
-import com.hsamid.bikerental.user.command.domain.commands.EncodePassword;
-import com.hsamid.bikerental.user.command.domain.commands.RegisterUserCommand;
-import com.hsamid.bikerental.user.command.domain.exception.UserAlreadyExistsException;
+import com.hsamid.bikerental.user.command.domain.commands.*;
+import com.hsamid.bikerental.user.command.domain.exception.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -31,13 +30,65 @@ public class UserCommandHandler extends CommandHandler<String> {
             throw new UserAlreadyExistsException(cmd.userId());
         }
 
-        // Encode password before passing to domain (domain receives hashed password)
-        // Note: Domain validation of encoded password happens in User.register()
         String encodedPassword = passwordEncoder.encode(cmd.password());
         User user = User.register(cmd.userId(), cmd.firstName(), cmd.lastName(), cmd.email(), encodedPassword);
 
         persistAndPublishEvents(cmd.userId(), user, -1);
         log.info("Successfully registered user: {}", cmd.userId());
+    }
+
+    /**
+     * Handle email verification command.
+     * EVENT SOURCING: Load aggregate from event history, verify email, persist events.
+     */
+    public void handleVerifyEmailCommand(VerifyEmailCommand cmd) {
+        log.info("Handling VerifyEmailCommand for user: {}", cmd.userId());
+
+        List<DomainEvent> history = eventStore.getEventsForAggregate(cmd.userId());
+
+        if (history.isEmpty()) {
+            throw new UserNotFoundException(cmd.userId());
+        }
+
+        User user = loadUserFromHistory(cmd.userId());
+
+        user.verifyEmail(cmd.token());
+
+        persistAndPublishEvents(cmd.userId(), user, user.getVersion());
+
+        log.info("Successfully verified email for user: {}", cmd.userId());
+    }
+
+    /**
+     * Handle resend verification email command.
+     * Generates new token and triggers email send.
+     */
+    public void handleResendVerificationEmailCommand(ResendVerificationEmailCommand cmd) {
+        log.info("Handling ResendVerificationEmailCommand for user: {}", cmd.userId());
+
+        List<DomainEvent> history = eventStore.getEventsForAggregate(cmd.userId());
+
+        if (history.isEmpty()) {
+            throw new UserNotFoundException(cmd.userId());
+        }
+
+        User user = loadUserFromHistory(cmd.userId());
+
+        user.generateNewVerificationToken();
+
+        persistAndPublishEvents(cmd.userId(), user, user.getVersion());
+
+        log.info("Successfully generated new verification token for user: {}", cmd.userId());
+    }
+
+    private User loadUserFromHistory(String userId) {
+        List<DomainEvent> history = eventStore.getEventsForAggregate(userId);
+
+        if (history.isEmpty()) {
+            throw new UserNotFoundException(userId);
+        }
+
+        return User.fromHistory(userId, history);
     }
 
 }

@@ -1,0 +1,19 @@
+spring:
+  # Gmail SMTP Configuration for Production
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${EMAIL_USERNAME}
+    password: ${EMAIL_PASSWORD}
+    from: ${EMAIL_FROM:noreply@bikerental.com}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+
+bikerental:
+  app:
+    base-url: ${APP_BASE_URL}

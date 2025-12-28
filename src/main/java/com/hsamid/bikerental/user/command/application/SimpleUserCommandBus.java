@@ -1,11 +1,9 @@
-package com.hsamid.bikerental.user.command.infrastructure;
+package com.hsamid.bikerental.user.command.application;
 
 import com.hsamid.bikerental.common.application.CommandBus;
 import com.hsamid.bikerental.common.domain.Command;
 import com.hsamid.bikerental.common.messaging.EventContext;
-import com.hsamid.bikerental.user.command.application.UserCommandHandler;
-import com.hsamid.bikerental.user.command.domain.commands.RegisterUserCommand;
-import com.hsamid.bikerental.user.command.domain.commands.UserCommand;
+import com.hsamid.bikerental.user.command.domain.commands.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +44,8 @@ public class SimpleUserCommandBus implements CommandBus {
     private void dispatchUserCommand(UserCommand command) {
         switch (command) {
             case RegisterUserCommand cmd -> userCommandHandler.handleRegisterUserCommand(cmd);
+            case VerifyEmailCommand cmd -> userCommandHandler.handleVerifyEmailCommand(cmd);
+            case ResendVerificationEmailCommand cmd -> userCommandHandler.handleResendVerificationEmailCommand(cmd);
         }
     }
 }

@@ -1,11 +1,14 @@
-package com.hsamid.bikerental.user.command.infrastructure;
+package com.hsamid.bikerental.user.command.infrastructure.eventmapper;
 
 import com.hsamid.bikerental.avro.EventMetadata;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
+import com.hsamid.bikerental.user.command.domain.events.*;
 import org.apache.avro.specific.SpecificRecord;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /**
@@ -26,27 +29,24 @@ public class UserAvroEventMapper {
      * Convert a domain event to its Avro representation.
      * Uses exhaustive pattern matching on sealed types for compile-time safety.
      *
-     * @param domainEvent the domain event to convert
+     * @param userEvent the domain event to convert
      * @return the Avro event
      * @throws IllegalArgumentException if event type is unknown
      */
-    public SpecificRecord toAvro(DomainEvent domainEvent) {
-        if (domainEvent instanceof com.hsamid.bikerental.user.command.domain.events.UserEvent userEvent) {
-            return switch (userEvent) {
-                case com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent e -> toAvro(e);
-            };
-        }
-
-        throw new IllegalArgumentException(
-                "Unknown event type for Avro conversion: " + domainEvent.getClass().getName()
-        );
+    public SpecificRecord toAvro(UserEvent userEvent) {
+        return switch (userEvent) {
+            case UserRegisteredEvent e -> toAvro(e);
+            case UserEmailVerifiedEvent e -> toAvro(e);
+            case VerificationEmailSentEvent e -> toAvro(e);
+            case VerificationTokenGeneratedEvent e -> toAvro(e);
+        };
     }
 
     /**
      * Convert UserRegisteredEvent to Avro.
      */
     private com.hsamid.bikerental.avro.events.UserRegisteredEvent toAvro(
-            com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent domain) {
+            UserRegisteredEvent domain) {
 
         return com.hsamid.bikerental.avro.events.UserRegisteredEvent.newBuilder()
                 .setMetadata(createMetadata(domain))
@@ -86,7 +86,7 @@ public class UserAvroEventMapper {
      * Convert LocalDateTime to Instant.
      * Avro's timestamp-millis logical type is automatically converted to java.time.Instant.
      */
-    private java.time.Instant toInstant(java.time.LocalDateTime dateTime) {
+    private Instant toInstant(LocalDateTime dateTime) {
         return dateTime
                 .atZone(ZoneId.systemDefault())
                 .toInstant();
@@ -115,12 +115,12 @@ public class UserAvroEventMapper {
     /**
      * Convert Avro UserRegisteredEvent to domain.
      */
-    private com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent toDomain(
+    private UserRegisteredEvent toDomain(
             com.hsamid.bikerental.avro.events.UserRegisteredEvent avro) {
 
         EventMetadata metadata = avro.getMetadata();
 
-        return new com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent(
+        return new UserRegisteredEvent(
                 metadata.getEventId().toString(),
                 avro.getUserId().toString(),
                 avro.getFirstName().toString(),
@@ -146,8 +146,8 @@ public class UserAvroEventMapper {
      * Convert Instant to LocalDateTime.
      * Avro's timestamp-millis logical type is automatically converted to java.time.Instant.
      */
-    private java.time.LocalDateTime toLocalDateTime(java.time.Instant instant) {
-        return java.time.LocalDateTime.ofInstant(
+    private LocalDateTime toLocalDateTime(Instant instant) {
+        return LocalDateTime.ofInstant(
                 instant,
                 ZoneId.systemDefault()
         );

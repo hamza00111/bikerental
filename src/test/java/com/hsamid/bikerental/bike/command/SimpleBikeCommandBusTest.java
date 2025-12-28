@@ -1,16 +1,14 @@
 package com.hsamid.bikerental.bike.command;
 
 import com.hsamid.bikerental.bike.command.application.BikeCommandHandler;
-import com.hsamid.bikerental.bike.command.domain.commands.CompleteBikeMaintenanceCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.MarkBikeForMaintenanceCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.RegisterBikeCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.RetireBikeCommand;
-import com.hsamid.bikerental.bike.command.domain.commands.UpdateBikeLocationCommand;
+import com.hsamid.bikerental.bike.command.application.SimpleBikeCommandBus;
+import com.hsamid.bikerental.bike.command.domain.commands.*;
 import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.bike.command.domain.exception.BikeAlreadyExistsException;
 import com.hsamid.bikerental.bike.command.domain.exception.InvalidBikeStateException;
 import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.common.messaging.EventHandler;
+import com.hsamid.bikerental.common.domain.Command;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
@@ -23,8 +21,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
 
-@DisplayName("BikeCommandHandler Fixture Tests")
-class BikeCommandHandlerTest {
+@DisplayName("SimpleBikeCommandBus Fixture Tests")
+class SimpleBikeCommandBusTest {
 
     private static final String BIKE_ID = "bikeId-1234";
     private static final BikeType CITY_BIKE = BikeType.CITY;
@@ -298,25 +296,31 @@ class BikeCommandHandlerTest {
         }
     }
 
-    private BikeCommandHandlerFixture fixture() {
-        return new BikeCommandHandlerFixture();
+    private BikeCommandBusFixture fixture() {
+        return new BikeCommandBusFixture();
     }
 
-    private static class BikeCommandHandlerFixture {
+    /**
+     * Test fixture that uses SimpleBikeCommandBus to dispatch commands.
+     * This ensures that command validation happens before handler execution,
+     * matching the production flow.
+     */
+    private static class BikeCommandBusFixture {
         private final InMemoryEventStore eventStore = new InMemoryEventStore();
         private final InMemoryEventBus eventBus = new InMemoryEventBus();
         private final BikeCommandHandler commandHandler = new BikeCommandHandler(eventStore, eventBus);
+        private final SimpleBikeCommandBus commandBus = new SimpleBikeCommandBus(commandHandler);
 
         private String aggregateId;
         private Exception caughtException;
 
-        BikeCommandHandlerFixture givenNoPriorActivity() {
+        BikeCommandBusFixture givenNoPriorActivity() {
             eventStore.clear();
             eventBus.clear();
             return this;
         }
 
-        BikeCommandHandlerFixture given(DomainEvent... events) {
+        BikeCommandBusFixture given(DomainEvent... events) {
             if (events.length > 0) {
                 if (events[0] instanceof BikeRegisteredEvent registeredEvent) {
                     this.aggregateId = registeredEvent.getBikeId();
@@ -336,33 +340,21 @@ class BikeCommandHandlerTest {
             return this;
         }
 
-        BikeCommandHandlerFixture when(Object command) {
+        /**
+         * Dispatch command through command bus instead of calling handler directly.
+         * This ensures validation happens before handler execution.
+         */
+        BikeCommandBusFixture when(Command command) {
             this.caughtException = null;
 
             try {
-                switch (command) {
-                    case RegisterBikeCommand cmd -> {
-                        this.aggregateId = cmd.bikeId();
-                        commandHandler.handleRegisterBike(cmd);
-                    }
-                    case UpdateBikeLocationCommand cmd -> {
-                        this.aggregateId = cmd.bikeId();
-                        commandHandler.handleUpdateBikeLocation(cmd);
-                    }
-                    case MarkBikeForMaintenanceCommand cmd -> {
-                        this.aggregateId = cmd.bikeId();
-                        commandHandler.handleMarkForMaintenance(cmd);
-                    }
-                    case CompleteBikeMaintenanceCommand cmd -> {
-                        this.aggregateId = cmd.bikeId();
-                        commandHandler.handleCompleteMaintenance(cmd);
-                    }
-                    case RetireBikeCommand cmd -> {
-                        this.aggregateId = cmd.bikeId();
-                        commandHandler.handleRetireBikeCommand(cmd);
-                    }
-                    default -> throw new IllegalArgumentException("Unknown command: " + command.getClass());
+                if (!(command instanceof BikeCommand)) {
+                    throw new IllegalArgumentException("Unknown command: " + command.getClass());
                 }
+                this.aggregateId = command.getAggregateId();
+
+                commandBus.dispatch(command);
+
             } catch (Exception e) {
                 this.caughtException = e;
             }
@@ -370,7 +362,7 @@ class BikeCommandHandlerTest {
             return this;
         }
 
-        BikeCommandHandlerFixture expectEvents(DomainEvent... expectedEvents) {
+        BikeCommandBusFixture expectEvents(DomainEvent... expectedEvents) {
             if (caughtException != null) {
                 throw new AssertionError("Expected events but got exception: " + caughtException.getMessage(), caughtException);
             }

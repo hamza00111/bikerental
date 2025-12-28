@@ -4,6 +4,10 @@ import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
 import com.hsamid.bikerental.common.domain.exception.BusinessException;
 import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
+import com.hsamid.bikerental.user.command.domain.exception.EmailAlreadyVerifiedException;
+import com.hsamid.bikerental.user.command.domain.exception.InvalidVerificationTokenException;
+import com.hsamid.bikerental.user.command.domain.exception.UserNotFoundException;
+import com.hsamid.bikerental.user.command.domain.exception.VerificationTokenExpiredException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -12,6 +16,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.support.WebExchangeBindException;
 
 import java.net.URI;
 import java.util.Arrays;
@@ -70,10 +75,34 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handle validation errors from @Valid annotations.
+     * Handle validation errors from @Valid annotations (Spring MVC).
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidationErrors(MethodArgumentNotValidException ex) {
+        log.error("Validation error: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            "Validation failed"
+        );
+        problemDetail.setTitle("Validation Error");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/validation"));
+
+        var errors = ex.getBindingResult().getFieldErrors().stream()
+            .map(error -> String.format("%s: %s", error.getField(), error.getDefaultMessage()))
+            .collect(Collectors.toList());
+
+        problemDetail.setProperty("errors", errors);
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle validation errors from @Valid annotations (Spring WebFlux).
+     * WebExchangeBindException is the reactive equivalent of MethodArgumentNotValidException.
+     */
+    @ExceptionHandler(WebExchangeBindException.class)
+    public ProblemDetail handleWebFluxValidationErrors(WebExchangeBindException ex) {
         log.error("Validation error: {}", ex.getMessage());
 
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
@@ -155,6 +184,78 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
         log.error("Invalid argument: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            ex.getMessage()
+        );
+        problemDetail.setTitle("Invalid Input");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/invalid-input"));
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle invalid verification token exceptions.
+     * Returns 400 Bad Request - token is invalid or doesn't match.
+     */
+    @ExceptionHandler(InvalidVerificationTokenException.class)
+    public ProblemDetail handleInvalidVerificationToken(InvalidVerificationTokenException ex) {
+        log.warn("Invalid verification token: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            ex.getMessage()
+        );
+        problemDetail.setTitle("Invalid Input");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/invalid-input"));
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle expired verification token exceptions.
+     * Returns 400 Bad Request - token has expired.
+     */
+    @ExceptionHandler(VerificationTokenExpiredException.class)
+    public ProblemDetail handleExpiredVerificationToken(VerificationTokenExpiredException ex) {
+        log.warn("Verification token expired: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            ex.getMessage()
+        );
+        problemDetail.setTitle("Invalid Input");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/invalid-input"));
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle user not found exceptions.
+     * Returns 404 Not Found - user doesn't exist.
+     */
+    @ExceptionHandler(UserNotFoundException.class)
+    public ProblemDetail handleUserNotFound(UserNotFoundException ex) {
+        log.warn("User not found: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+            HttpStatus.NOT_FOUND,
+            ex.getMessage()
+        );
+        problemDetail.setTitle("Resource Not Found");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/not-found"));
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle email already verified exceptions.
+     * Returns 400 Bad Request - email is already verified.
+     */
+    @ExceptionHandler(EmailAlreadyVerifiedException.class)
+    public ProblemDetail handleEmailAlreadyVerified(EmailAlreadyVerifiedException ex) {
+        log.warn("Email already verified: {}", ex.getMessage());
 
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
