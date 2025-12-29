@@ -74,7 +74,7 @@ public class UserCommandHandler extends CommandHandler<String> {
 
         User user = loadUserFromHistory(cmd.userId());
 
-        user.generateNewVerificationToken();
+        user.resendVerificationToken();
 
         persistAndPublishEvents(cmd.userId(), user, user.getVersion());
 

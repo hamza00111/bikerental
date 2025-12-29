@@ -52,6 +52,22 @@ public abstract class DomainEvent {
     }
 
     /**
+     * Constructor for creating new events with explicit correlation/causation IDs.
+     *
+     * @param aggregateId   the aggregate ID this event relates to
+     * @param correlationId the correlation ID
+     * @param causationId   the causation ID
+     */
+    protected DomainEvent(String aggregateId, String correlationId, String causationId) {
+        this.eventId = UUID.randomUUID().toString();
+        this.aggregateId = aggregateId;
+        this.occurredOn = LocalDateTime.now();
+        this.eventVersion = 1;
+        this.correlationId = correlationId;
+        this.causationId = causationId;
+    }
+
+    /**
      * Constructor for Jackson deserialization from event store.
      *
      * @param eventId       the unique event ID

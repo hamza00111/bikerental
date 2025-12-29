@@ -13,9 +13,9 @@ POST {{baseUrl}}/api/bikes
 Content-Type: {{mediaTypeV1}}
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{correlationId}}
+Idempotency-Key: {{$random.uuid}}
 
 {
-  "bikeId": "bike-2b6cb0f4-f18c-47c5-99f8-8706a3dcb44c",
   "bikeType": "MOUNTAIN",
   "latitude": 52.3676,
   "longitude": 4.9041

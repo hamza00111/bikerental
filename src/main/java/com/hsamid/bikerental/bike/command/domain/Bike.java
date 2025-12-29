@@ -40,9 +40,11 @@ public class Bike extends AggregateRoot {
      * @param bikeId   Unique identifier for the bike
      * @param bikeType Type of bike (MOUNTAIN, CITY, etc.)
      * @param location Initial GPS location
+     * @param correlationId Correlation ID from the command
+     * @param causationId Causation ID from the command
      * @return New Bike aggregate with BikeRegisteredEvent applied
      */
-    public static Bike register(String bikeId, BikeType bikeType, Location location) {
+    public static Bike register(String bikeId, BikeType bikeType, Location location, String correlationId, String causationId) {
         if (bikeId == null) {
             throw new IllegalArgumentException("Bike ID cannot be null");
         }
@@ -57,7 +59,7 @@ public class Bike extends AggregateRoot {
         }
 
         Bike bike = new Bike(bikeId);
-        bike.applyEvent(new BikeRegisteredEvent(bikeId, bikeType, location));
+        bike.applyEvent(new BikeRegisteredEvent(bikeId, bikeType, location, correlationId, causationId));
         return bike;
     }
 

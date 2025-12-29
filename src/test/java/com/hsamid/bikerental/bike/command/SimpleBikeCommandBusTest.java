@@ -14,6 +14,7 @@ import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import com.hsamid.bikerental.common.valueobjects.bike.Location;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -39,14 +40,14 @@ class SimpleBikeCommandBusTest {
             fixture()
                     .givenNoPriorActivity()
                     .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
-                    .expectEvents(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM));
+                    .expectEvents(getBikeRegisteredEvent());
         }
 
         @Test
         @DisplayName("Given bike already registered, when RegisterBikeCommand, then BikeAlreadyExistsException")
         void cannotRegisterBikeTwice() {
             fixture()
-                    .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .given(getBikeRegisteredEvent())
                     .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
                     .expectException(BikeAlreadyExistsException.class);
         }
@@ -70,6 +71,10 @@ class SimpleBikeCommandBusTest {
         }
     }
 
+    private static @NonNull BikeRegisteredEvent getBikeRegisteredEvent() {
+        return new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM, null, null);
+    }
+
     @Nested
     @DisplayName("Mark Bike for Maintenance")
     class MarkBikeForMaintenance {
@@ -78,7 +83,7 @@ class SimpleBikeCommandBusTest {
         @DisplayName("Given registered bike, when MarkBikeForMaintenanceCommand, then BikeMarkedForMaintenanceEvent")
         void canMarkAvailableBikeForMaintenance() {
             fixture()
-                    .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .given(getBikeRegisteredEvent())
                     .when(new MarkBikeForMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeMarkedForMaintenanceEvent(BIKE_ID));
         }
@@ -97,7 +102,7 @@ class SimpleBikeCommandBusTest {
         void cannotMarkBikeAlreadyInMaintenance() {
             fixture()
                     .given(
-                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            getBikeRegisteredEvent(),
                             new BikeMarkedForMaintenanceEvent(BIKE_ID)
                     )
                     .when(new MarkBikeForMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
@@ -109,7 +114,7 @@ class SimpleBikeCommandBusTest {
         void cannotMarkRetiredBikeForMaintenance() {
             fixture()
                     .given(
-                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            getBikeRegisteredEvent(),
                             new BikeRetiredEvent(BIKE_ID)
                     )
                     .when(new MarkBikeForMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
@@ -126,7 +131,7 @@ class SimpleBikeCommandBusTest {
         void canCompleteMaintenanceForBikeInMaintenance() {
             fixture()
                     .given(
-                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            getBikeRegisteredEvent(),
                             new BikeMarkedForMaintenanceEvent(BIKE_ID)
                     )
                     .when(new CompleteBikeMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
@@ -146,7 +151,7 @@ class SimpleBikeCommandBusTest {
         @DisplayName("Given available bike, when CompleteBikeMaintenanceCommand, then InvalidBikeStateException")
         void cannotCompleteMaintenanceForAvailableBike() {
             fixture()
-                    .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .given(getBikeRegisteredEvent())
                     .when(new CompleteBikeMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectException(InvalidBikeStateException.class);
         }
@@ -156,7 +161,7 @@ class SimpleBikeCommandBusTest {
         void cannotCompleteMaintenanceForRetiredBike() {
             fixture()
                     .given(
-                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            getBikeRegisteredEvent(),
                             new BikeRetiredEvent(BIKE_ID)
                     )
                     .when(new CompleteBikeMaintenanceCommand(BIKE_ID, CORRELATION_ID.toString(), null))
@@ -172,7 +177,7 @@ class SimpleBikeCommandBusTest {
         @DisplayName("Given available bike, when RetireBikeCommand, then BikeRetiredEvent")
         void canRetireAvailableBike() {
             fixture()
-                    .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .given(getBikeRegisteredEvent())
                     .when(new RetireBikeCommand(BIKE_ID, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeRetiredEvent(BIKE_ID));
         }
@@ -182,7 +187,7 @@ class SimpleBikeCommandBusTest {
         void canRetireBikeInMaintenance() {
             fixture()
                     .given(
-                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            getBikeRegisteredEvent(),
                             new BikeMarkedForMaintenanceEvent(BIKE_ID)
                     )
                     .when(new RetireBikeCommand(BIKE_ID, CORRELATION_ID.toString(), null))
@@ -203,7 +208,7 @@ class SimpleBikeCommandBusTest {
         void cannotRetireAlreadyRetiredBike() {
             fixture()
                     .given(
-                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            getBikeRegisteredEvent(),
                             new BikeRetiredEvent(BIKE_ID)
                     )
                     .when(new RetireBikeCommand(BIKE_ID, CORRELATION_ID.toString(), null))
@@ -219,7 +224,7 @@ class SimpleBikeCommandBusTest {
         @DisplayName("Given available bike, when UpdateBikeLocationCommand, then BikeLocationUpdatedEvent")
         void canUpdateLocationForAvailableBike() {
             fixture()
-                    .given(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .given(getBikeRegisteredEvent())
                     .when(new UpdateBikeLocationCommand(BIKE_ID, 4.9041, 52.3676, CORRELATION_ID.toString(), null))
                     .expectEvents(new BikeLocationUpdatedEvent(BIKE_ID, 4.9041, 52.3676));
         }
@@ -229,7 +234,7 @@ class SimpleBikeCommandBusTest {
         void canUpdateLocationForBikeInMaintenance() {
             fixture()
                     .given(
-                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            getBikeRegisteredEvent(),
                             new BikeMarkedForMaintenanceEvent(BIKE_ID)
                     )
                     .when(new UpdateBikeLocationCommand(BIKE_ID, 5.0, 53.0, CORRELATION_ID.toString(), null))
@@ -250,7 +255,7 @@ class SimpleBikeCommandBusTest {
         void cannotUpdateLocationForRetiredBike() {
             fixture()
                     .given(
-                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            getBikeRegisteredEvent(),
                             new BikeRetiredEvent(BIKE_ID)
                     )
                     .when(new UpdateBikeLocationCommand(BIKE_ID, 4.9041, 52.3676, CORRELATION_ID.toString(), null))
@@ -276,7 +281,7 @@ class SimpleBikeCommandBusTest {
         void usesCorrectVersionForOptimisticLocking() {
             fixture()
                     .given(
-                            new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                            getBikeRegisteredEvent(),
                             new BikeMarkedForMaintenanceEvent(BIKE_ID),
                             new BikeMaintenanceCompletedEvent(BIKE_ID)
                     )
@@ -291,7 +296,7 @@ class SimpleBikeCommandBusTest {
             fixture()
                     .givenNoPriorActivity()
                     .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
-                    .expectEvents(new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM))
+                    .expectEvents(getBikeRegisteredEvent())
                     .expectVersion(-1);
         }
     }

@@ -115,7 +115,7 @@ public class User extends AggregateRoot {
      * Business rules:
      * - User must not already be verified
      */
-    public void generateNewVerificationToken() {
+    public void resendVerificationToken() {
         if (status == UserStatus.VERIFIED) {
             throw new EmailAlreadyVerifiedException(userId);
         }

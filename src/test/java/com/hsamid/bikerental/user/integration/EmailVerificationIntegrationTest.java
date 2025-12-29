@@ -1,4 +1,4 @@
-package com.hsamid.bikerental.user;
+package com.hsamid.bikerental.user.integration;
 
 import com.hsamid.bikerental.common.application.CommandBus;
 import com.hsamid.bikerental.common.domain.DomainEvent;

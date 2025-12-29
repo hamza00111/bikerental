@@ -29,7 +29,13 @@ public class BikeCommandHandler extends CommandHandler<String> {
         if (!existingEvents.isEmpty()) {
             throw new BikeAlreadyExistsException(command.bikeId());
         }
-        Bike bike = Bike.register(command.bikeId(), command.bikeType(), command.location());
+        Bike bike = Bike.register(
+                command.bikeId(),
+                command.bikeType(),
+                command.location(),
+                command.correlationId(),
+                command.causationId()
+        );
         persistAndPublishEvents(command.bikeId(), bike, -1);
 
         log.info("Successfully registered bike: {}", command.bikeId());

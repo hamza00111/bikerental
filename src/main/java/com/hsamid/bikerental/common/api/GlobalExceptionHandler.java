@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
 import com.hsamid.bikerental.common.domain.exception.BusinessException;
 import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
+import com.hsamid.bikerental.common.idempotency.exceptions.InvalidIdempotencyKeyException;
 import com.hsamid.bikerental.user.command.domain.exception.EmailAlreadyVerifiedException;
 import com.hsamid.bikerental.user.command.domain.exception.InvalidVerificationTokenException;
 import com.hsamid.bikerental.user.command.domain.exception.UserNotFoundException;
@@ -280,6 +281,23 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Internal Server Error");
         problemDetail.setType(URI.create("https://api.bikerental.com/errors/internal-error"));
+
+        if (log.isDebugEnabled()) {
+            problemDetail.setProperty("exceptionType", ex.getClass().getName());
+            problemDetail.setProperty("message", ex.getMessage());
+        }
+
+        return problemDetail;
+    }
+
+    @ExceptionHandler(InvalidIdempotencyKeyException.class)
+    public ProblemDetail handleInvalidIdempotencyKey(InvalidIdempotencyKeyException ex) {
+        log.warn("Invalid idempotency key: {}", ex.getMessage());
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage());
+        problemDetail.setTitle("Invalid Idempotency Key");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/invalid-idempotency-key"));
 
         if (log.isDebugEnabled()) {
             problemDetail.setProperty("exceptionType", ex.getClass().getName());

@@ -1,220 +1,174 @@
 package com.hsamid.bikerental.bike.command.api;
 
+import com.hsamid.bikerental.bike.command.domain.commands.RegisterBikeCommand;
 import com.hsamid.bikerental.common.application.CommandBus;
-import com.hsamid.bikerental.bike.command.domain.commands.*;
+import com.hsamid.bikerental.common.idempotency.application.IdempotencyService;
+import com.hsamid.bikerental.common.idempotency.domain.CachedResponse;
+import com.hsamid.bikerental.common.idempotency.domain.IdempotencyKey;
+import com.hsamid.bikerental.common.idempotency.exceptions.InvalidIdempotencyKeyException;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import com.hsamid.bikerental.common.valueobjects.bike.Location;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * REST controller for bike commands (write operations).
+ * Reactive REST controller for bike commands.
+ * WebFlux: All methods return Mono<ResponseEntity<T>> for reactive processing.
  */
+@Slf4j
 @RestController
 @RequestMapping("/api/bikes")
 @Validated
 public class BikeCommandController {
-    private static final Logger log = LoggerFactory.getLogger(BikeCommandController.class);
 
-    // Media type constants for versioning
     public static final String MEDIA_TYPE_V1 = "application/vnd.bikerental.bike-v1+json";
+    private static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+    private static final String X_CORRELATION_ID = "X-Correlation-ID";
 
     private final CommandBus commandBus;
+    private final IdempotencyService idempotencyService;
 
-    public BikeCommandController(@Qualifier("simpleBikeCommandBus") CommandBus commandBus) {
+    @Value("${idempotency.ttl:PT24H}")
+    private Duration idempotencyTtl;
+
+    public BikeCommandController(
+            @Qualifier("simpleBikeCommandBus") CommandBus commandBus,
+            IdempotencyService idempotencyService) {
         this.commandBus = commandBus;
+        this.idempotencyService = idempotencyService;
     }
 
     /**
-     * Register a new bike in the system.
-     * POST /api/bikes
-     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
+     * Register a new bike with reactive idempotency support.
      *
-     * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
-     * @param request Validated request with bike details
-     * @return 201 Created with bike ID
+     * @return Mono of ResponseEntity with bike registration response
      */
     @PostMapping(consumes = MEDIA_TYPE_V1, produces = MEDIA_TYPE_V1)
-    public ResponseEntity<BikeResponse> registerBike(
-            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
+    public Mono<ResponseEntity<BikeResponse>> registerBike(
+            @RequestHeader(value = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKeyHeader,
+            @RequestHeader(value = X_CORRELATION_ID, required = false) String correlationId,
             @Valid @RequestBody RegisterBikeRequest request) {
 
-        if (correlationId == null) {
-            correlationId = UUID.randomUUID().toString();
+        String finalCorrelationId = correlationId != null ? correlationId : UUID.randomUUID().toString();
+
+        log.info("Received bike registration request [correlationId={}, idempotencyKey={}]",
+                finalCorrelationId, idempotencyKeyHeader);
+
+        return parseIdempotencyKey(idempotencyKeyHeader)
+                .flatMap(idempotencyKey ->
+                        checkIdempotencyCache(idempotencyKey)
+                                .flatMap(cachedResponse -> {
+                                    log.info("Returning cached response for idempotency key: {}",
+                                            idempotencyKey.getValue());
+                                    return Mono.just((ResponseEntity<BikeResponse>) cachedResponse.toResponseEntity());
+                                })
+                                .switchIfEmpty(
+                                        processRequest(request, finalCorrelationId, idempotencyKey)
+                                )
+                )
+                .switchIfEmpty(
+                        processRequest(request, finalCorrelationId, null)
+                );
+    }
+
+    /**
+     * Parse and validate idempotency key from header.
+     */
+    private Mono<IdempotencyKey> parseIdempotencyKey(String header) {
+        if (header == null || header.isBlank()) {
+            return Mono.empty();
         }
 
-        log.info("Received request to register bike of type: {} [correlationId={}]",
-                request.bikeType(), correlationId);
+        try {
+            IdempotencyKey key = IdempotencyKey.of(header);
+            return Mono.just(key);
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid idempotency key format: {}", header);
+            return Mono.error(new InvalidIdempotencyKeyException(
+                    e.getMessage()
+            ));
+        }
+    }
 
-        String bikeId = request.bikeId();
+    /**
+     * Check idempotency cache for existing response.
+     */
+    private Mono<CachedResponse> checkIdempotencyCache(IdempotencyKey key) {
+        return idempotencyService.get(key);
+    }
+
+    /**
+     * Process the bike registration request.
+     */
+    private Mono<ResponseEntity<BikeResponse>> processRequest(
+            RegisterBikeRequest request,
+            String correlationId,
+            IdempotencyKey idempotencyKey) {
+
+        String bikeId = UUID.randomUUID().toString();
 
         RegisterBikeCommand command = new RegisterBikeCommand(
-                request.bikeId(),
+                bikeId,
                 request.bikeType(),
                 new Location(request.latitude(), request.longitude()),
                 correlationId,
                 null
         );
 
-        commandBus.dispatch(command);
+        return Mono.fromRunnable(() -> commandBus.dispatch(command))
+                .subscribeOn(Schedulers.boundedElastic())
+                .then(Mono.defer(() -> {
+                    BikeResponse responseBody = new BikeResponse(
+                            bikeId,
+                            "Bike registered successfully"
+                    );
 
-        log.info("Successfully registered bike with ID: {} [correlationId={}]", bikeId, correlationId);
+                    ResponseEntity<BikeResponse> responseEntity = ResponseEntity
+                            .status(HttpStatus.CREATED)
+                            .header("Location", "/api/bikes/" + bikeId)
+                            .body(responseBody);
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(new BikeResponse(bikeId, "Bike registered successfully"));
+                    if (idempotencyKey != null) {
+                        Map<String, String> headers = new HashMap<>();
+                        headers.put("Location", "/api/bikes/" + bikeId);
+
+                        CachedResponse cachedResponse = CachedResponse.from(
+                                responseBody,
+                                HttpStatus.CREATED,
+                                headers
+                        );
+
+                        return idempotencyService.put(idempotencyKey, cachedResponse, idempotencyTtl)
+                                .doOnSuccess(v ->
+                                        log.info("Cached response for idempotency key: {}", idempotencyKey.getValue())
+                                )
+                                .thenReturn(responseEntity);
+                    }
+
+                    return Mono.just(responseEntity);
+                }))
+                .doOnSuccess(response ->
+                        log.info("Successfully registered bike: {} [correlationId={}]", bikeId, correlationId)
+                );
     }
 
-
-
-    /**
-     * Update bike location.
-     * PUT /api/bikes/{id}/location
-     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
-     */
-    @PutMapping(value = "/{id}/location", produces = MEDIA_TYPE_V1)
-    public ResponseEntity<BikeResponse> updateBikeLocation(
-            @PathVariable("id") String bikeId,
-            @RequestParam("lon") double longitude,
-            @RequestParam("lat") double latitude,
-            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId
-    ) {
-        if (correlationId == null) {
-            correlationId = UUID.randomUUID().toString();
-        }
-
-        UpdateBikeLocationCommand command = new UpdateBikeLocationCommand(
-                bikeId,
-                longitude,
-                latitude,
-                correlationId,
-                null);
-
-        commandBus.dispatch(command);
-        return ResponseEntity.ok(new BikeResponse(bikeId, "Bike location updated successfully"));
-    }
-
-    /**
-     * Mark a bike for maintenance.
-     * PUT /api/bikes/{id}/maintenance
-     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
-     *
-     * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
-     * @param id Bike ID (must not be blank)
-     * @return 200 OK
-     */
-    @PutMapping(value = "/{id}/maintenance", produces = MEDIA_TYPE_V1)
-    public ResponseEntity<BikeResponse> markBikeForMaintenance(
-            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
-            @PathVariable @NotBlank(message = "Bike ID must not be blank") String id) {
-
-        if (correlationId == null) {
-            correlationId = UUID.randomUUID().toString();
-        }
-
-        log.info("Received request to mark bike of id {} for maintenance [correlationId={}]",
-                id, correlationId);
-
-        MarkBikeForMaintenanceCommand command = new MarkBikeForMaintenanceCommand(
-                id,
-                correlationId,
-                null
-        );
-
-        commandBus.dispatch(command);
-
-        log.info("Successfully marked bike for maintenance: {} [correlationId={}]", id, correlationId);
-
-        return ResponseEntity.ok(new BikeResponse(id, "Bike marked for maintenance successfully"));
-    }
-
-    /**
-     * Complete maintenance on a bike.
-     * PUT /api/bikes/{id}/complete-maintenance
-     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
-     *
-     * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
-     * @param id Bike ID (must not be blank)
-     * @return 200 OK
-     */
-    @PutMapping(value = "/{id}/complete-maintenance", produces = MEDIA_TYPE_V1)
-    public ResponseEntity<BikeResponse> completeMaintenance(
-            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
-            @PathVariable @NotBlank(message = "Bike ID must not be blank") String id) {
-
-        if (correlationId == null) {
-            correlationId = UUID.randomUUID().toString();
-        }
-
-        log.info("Received request to complete maintenance for bike of id {} [correlationId={}]",
-                id, correlationId);
-
-        CompleteBikeMaintenanceCommand command = new CompleteBikeMaintenanceCommand(
-                id,
-                correlationId,
-                null
-        );
-
-        commandBus.dispatch(command);
-
-        log.info("Successfully completed maintenance for bike: {} [correlationId={}]", id, correlationId);
-
-        return ResponseEntity.ok(new BikeResponse(id, "Bike completed maintenance successfully"));
-    }
-
-    /**
-     * Retire a bike from service.
-     * DELETE /api/bikes/{id}/retire
-     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
-     *
-     * @param correlationId Correlation ID from HTTP header (optional, will be generated if not provided)
-     * @param id Bike ID (must not be blank)
-     * @return 200 OK
-     */
-    @DeleteMapping(value = "/{id}/retire", produces = MEDIA_TYPE_V1)
-    public ResponseEntity<BikeResponse> retireBike(
-            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
-            @PathVariable @NotBlank(message = "Bike ID must not be blank") String id) {
-
-        if (correlationId == null) {
-            correlationId = UUID.randomUUID().toString();
-        }
-
-        log.info("Received request to retire bike of id {} [correlationId={}]", id, correlationId);
-
-        RetireBikeCommand command = new RetireBikeCommand(
-                id,
-                correlationId,
-                null
-        );
-
-        commandBus.dispatch(command);
-
-        log.info("Successfully retired bike: {} [correlationId={}]", id, correlationId);
-
-        return ResponseEntity.ok(new BikeResponse(id, "Bike retired successfully"));
-    }
-
-    /**
-     * Request DTO for registering a bike.
-     * All fields are validated using Bean Validation annotations.
-     */
     public record RegisterBikeRequest(
-            @NotBlank(message = "Bike ID must not be blank")
-            String bikeId,
-
             @NotNull(message = "Bike type must not be null")
             BikeType bikeType,
 
@@ -225,15 +179,7 @@ public class BikeCommandController {
             @Min(value = -180, message = "Longitude must be at least -180")
             @Max(value = 180, message = "Longitude must be at most 180")
             double longitude
-    ) {
-    }
+    ) {}
 
-    /**
-     * Response DTO for bike operations.
-     */
-    public record BikeResponse(
-            String bikeId,
-            String message
-    ) {
-    }
+    public record BikeResponse(String bikeId, String message) {}
 }
