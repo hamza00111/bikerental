@@ -40,7 +40,6 @@ public class UserProjection implements EventHandler<UserEvent> {
                 .firstName(event.getFirstName())
                 .lastName(event.getLastName())
                 .email(event.getEmail())
-                .password(event.getPassword())
                 .status(event.getStatus())
                 .build();
 

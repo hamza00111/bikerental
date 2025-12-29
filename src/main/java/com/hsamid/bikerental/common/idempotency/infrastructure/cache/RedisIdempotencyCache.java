@@ -67,19 +67,6 @@ public class RedisIdempotencyCache implements IdempotencyService {
                 .then();
     }
 
-    @Override
-    public Mono<Void> remove(IdempotencyKey key) {
-        String redisKey = buildRedisKey(key);
-
-        return reactiveRedisTemplate.delete(redisKey)
-                .doOnSuccess(deleted ->
-                        log.debug("Removed cached response for key: {}", key.getValue()))
-                .doOnError(error ->
-                        log.error("Error removing from Redis for key: {}", key.getValue(), error))
-                .onErrorResume(error -> Mono.empty())
-                .then();
-    }
-
     /**
      * Build Redis key with namespace prefix.
      */

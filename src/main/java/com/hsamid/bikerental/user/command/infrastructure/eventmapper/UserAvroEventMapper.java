@@ -54,7 +54,6 @@ public class UserAvroEventMapper {
                 .setFirstName(domain.getFirstName())
                 .setLastName(domain.getLastName())
                 .setEmail(domain.getEmail())
-                .setPassword(domain.getPassword())
                 .setStatus(mapUserStatus(domain.getStatus()))
                 .build();
     }
@@ -121,17 +120,16 @@ public class UserAvroEventMapper {
         EventMetadata metadata = avro.getMetadata();
 
         return new UserRegisteredEvent(
-                metadata.getEventId().toString(),
-                avro.getUserId().toString(),
-                avro.getFirstName().toString(),
-                avro.getLastName().toString(),
-                avro.getEmail().toString(),
-                avro.getPassword().toString(),
+                metadata.getEventId(),
+                avro.getUserId(),
+                avro.getFirstName(),
+                avro.getLastName(),
+                avro.getEmail(),
                 mapUserStatusToDomain(avro.getStatus()),
                 toLocalDateTime(metadata.getOccurredOn()),
                 metadata.getEventVersion(),
-                metadata.getCorrelationId().toString(),
-                metadata.getCausationId() != null ? metadata.getCausationId().toString() : null
+                metadata.getCorrelationId(),
+                metadata.getCausationId() != null ? metadata.getCausationId() : null
         );
     }
 

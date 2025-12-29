@@ -32,7 +32,7 @@ public class User extends AggregateRoot {
         this.userId = userId;
     }
 
-    public static User register(String userId, String firstName, String lastName, String email, String password) {
+    public static User register(String userId, String firstName, String lastName, String email) {
         if (userId == null || userId.isBlank()) {
             throw new InvalidUserStateException("User ID cannot be empty");
         }
@@ -49,12 +49,8 @@ public class User extends AggregateRoot {
             throw new InvalidUserStateException("Email cannot be empty");
         }
 
-        if (password == null || password.isBlank()) {
-            throw new InvalidUserStateException("Password cannot be empty");
-        }
-
         User user = new User(userId);
-        user.applyEvent(new UserRegisteredEvent(userId, firstName, lastName, email, password, UserStatus.NOT_VERIFIED));
+        user.applyEvent(new UserRegisteredEvent(userId, firstName, lastName, email, UserStatus.NOT_VERIFIED));
 
         VerificationToken token = VerificationToken.generate();
         user.applyEvent(new VerificationTokenGeneratedEvent(userId, token.token(), token.expiresAt()));
