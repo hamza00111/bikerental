@@ -452,7 +452,6 @@ class UserCommandControllerIntegrationTest {
 
         assertThat(response).isNotNull();
 
-        // Verify event contains correlation ID
         List<DomainEvent> events = eventStore.getEventsForAggregate(userId);
         assertThat(events).isNotEmpty();
 
@@ -486,9 +485,7 @@ class UserCommandControllerIntegrationTest {
         // Wait for event to be processed
         await()
                 .atMost(Duration.ofSeconds(5))
-                .untilAsserted(() -> {
-                    assertThat(userReadRepository.findByUserId(userId)).isPresent();
-                });
+                .untilAsserted(() -> assertThat(userReadRepository.findByUserId(userId)).isPresent());
 
         // Second registration with SAME userId (should fail)
         String requestBody2 = String.format("""

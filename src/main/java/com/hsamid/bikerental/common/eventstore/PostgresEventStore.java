@@ -73,8 +73,8 @@ public class PostgresEventStore implements EventStore<String> {
                     """
                             INSERT INTO event_store (
                                 event_id, aggregate_id, aggregate_type, event_type,
-                                event_version, event_data, timestamp
-                            ) VALUES (?::uuid, ?, ?, ?, ?, ?::jsonb, ?)
+                                event_version, event_data, timestamp, correlation_id, causation_id
+                            ) VALUES (?::uuid, ?, ?, ?, ?, ?::jsonb, ?, ?, ?)
                             """,
                     event.getEventId(),
                     aggregateId,
@@ -82,7 +82,9 @@ public class PostgresEventStore implements EventStore<String> {
                     event.getClass().getName(),
                     version,
                     eventPayload,
-                    event.getOccurredOn()
+                    event.getOccurredOn(),
+                    event.getCorrelationId(),
+                    event.getCausationId()
             );
         } catch (Exception e) {
             log.error("Failed to save event for aggregate {}", aggregateId, e);
@@ -98,7 +100,7 @@ public class PostgresEventStore implements EventStore<String> {
     @Override
     public List<DomainEvent> getEventsForAggregate(String aggregateId, long fromVersion) {
         String sql = """
-                SELECT event_data, event_type
+                SELECT event_data, event_type, correlation_id, causation_id
                 FROM event_store
                 WHERE aggregate_id = ? AND event_version >= ?
                 ORDER BY event_version
@@ -134,10 +136,23 @@ public class PostgresEventStore implements EventStore<String> {
         try {
             String eventData = rs.getString("event_data");
             String eventType = rs.getString("event_type");
+            String correlationId = rs.getString("correlation_id");
+            String causationId = rs.getString("causation_id");
+
+            // Inject correlationId and causationId into the event JSON
+            JsonNode eventNode = objectMapper.readTree(eventData);
+            if (eventNode instanceof ObjectNode objectNode) {
+                if (correlationId != null) {
+                    objectNode.put("correlationId", correlationId);
+                }
+                if (causationId != null) {
+                    objectNode.put("causationId", causationId);
+                }
+            }
 
             // eventType now contains the full class name (e.g., com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent)
             Class<?> eventClass = Class.forName(eventType);
-            return (DomainEvent) objectMapper.readValue(eventData, eventClass);
+            return (DomainEvent) objectMapper.readValue(eventNode.toString(), eventClass);
         } catch (Exception e) {
             log.error("Failed to deserialize event", e);
             throw new RuntimeException("Failed to deserialize event", e);

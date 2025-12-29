@@ -30,8 +30,6 @@ public class UserReadModel {
     @Indexed(unique = true)
     private String email;
 
-    private String password;
-
     private UserStatus status;
 
     private String verificationToken;

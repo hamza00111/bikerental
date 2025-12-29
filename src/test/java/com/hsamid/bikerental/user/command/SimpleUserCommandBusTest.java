@@ -32,7 +32,6 @@ class SimpleUserCommandBusTest {
     private static final String LAST_NAME = "Doe";
     private static final String EMAIL = "john.doe@example.com";
     private static final String PASSWORD = "SecurePassword123";
-    private static final String PASSWORD_HASH = "$2a$12$hashedPasswordValue"; // BCrypt hash
     private static final UUID CORRELATION_ID = UUID.randomUUID();
 
     @Nested
@@ -46,7 +45,7 @@ class SimpleUserCommandBusTest {
                     .givenNoPriorActivity()
                     .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
                     .expectEvents(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, null, null) // null = verify token exists
                     );
         }
@@ -55,7 +54,7 @@ class SimpleUserCommandBusTest {
         @DisplayName("Given user already registered, when RegisterUserCommand, then UserAlreadyExistsException")
         void cannotRegisterUserTwice() {
             fixture()
-                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED))
+                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED))
                     .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
                     .expectException(UserAlreadyExistsException.class);
         }
@@ -157,10 +156,10 @@ class SimpleUserCommandBusTest {
             String email2 = "jane.smith@example.com";
 
             fixture()
-                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED))
+                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED))
                     .when(new RegisterUserCommand(userId2, "Jane", "Smith", email2, PASSWORD, CORRELATION_ID.toString(), null))
                     .expectEvents(
-                        new UserRegisteredEvent(userId2, "Jane", "Smith", email2, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(userId2, "Jane", "Smith", email2, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(userId2, null, null)
                     );
         }
@@ -177,7 +176,7 @@ class SimpleUserCommandBusTest {
                     .givenNoPriorActivity()
                     .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
                     .expectEvents(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, null, null)
                     )
                     .expectVersion(-1);
@@ -203,37 +202,6 @@ class SimpleUserCommandBusTest {
     }
 
     @Nested
-    @DisplayName("Password Encoding")
-    class PasswordEncoding {
-
-        @Test
-        @DisplayName("Given plain password, when RegisterUserCommand, then password is hashed before event")
-        void passwordIsHashedBeforeStoringInEvent() {
-            UserCommandBusFixture testFixture = fixture()
-                    .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null));
-
-            List<DomainEvent> publishedEvents = testFixture.eventBus.getPublishedEvents();
-
-            if (publishedEvents.isEmpty()) {
-                throw new AssertionError("Expected published events but found none");
-            }
-
-            UserRegisteredEvent event = (UserRegisteredEvent) publishedEvents.getFirst();
-
-            // Verify password is hashed (not plain text)
-            if (PASSWORD.equals(event.getPassword())) {
-                throw new AssertionError("Password was not hashed! Plain password found in event.");
-            }
-
-            // Verify it's a BCrypt hash (should be the mocked hash)
-            if (!PASSWORD_HASH.equals(event.getPassword())) {
-                throw new AssertionError("Expected hashed password but got: " + event.getPassword());
-            }
-        }
-    }
-
-    @Nested
     @DisplayName("Verify Email")
     class VerifyEmail {
 
@@ -245,7 +213,7 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
                     )
                     .when(new VerifyEmailCommand(USER_ID, token, CORRELATION_ID.toString(), null))
@@ -261,7 +229,7 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, correctToken, expiresAt)
                     )
                     .when(new VerifyEmailCommand(USER_ID, wrongToken, CORRELATION_ID.toString(), null))
@@ -276,7 +244,7 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
                     )
                     .when(new VerifyEmailCommand(USER_ID, token, CORRELATION_ID.toString(), null))
@@ -291,7 +259,7 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt),
                         new UserEmailVerifiedEvent(USER_ID, LocalDateTime.now())
                     )
@@ -312,7 +280,7 @@ class SimpleUserCommandBusTest {
         @DisplayName("Given user without token, when VerifyEmailCommand, then InvalidUserStateException")
         void cannotVerifyEmailWithoutToken() {
             fixture()
-                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED))
+                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED))
                     .when(new VerifyEmailCommand(USER_ID, "any-token", CORRELATION_ID.toString(), null))
                     .expectException(InvalidUserStateException.class);
         }
@@ -325,7 +293,7 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
                     )
                     .when(new VerifyEmailCommand(USER_ID, token, CORRELATION_ID.toString(), null))
@@ -346,7 +314,7 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, oldToken, oldExpiresAt)
                     )
                     .when(new ResendVerificationEmailCommand(USER_ID, CORRELATION_ID.toString(), null))
@@ -361,7 +329,7 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt),
                         new UserEmailVerifiedEvent(USER_ID, LocalDateTime.now())
                     )
@@ -386,7 +354,7 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD_HASH, UserStatus.NOT_VERIFIED),
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
                         new VerificationTokenGeneratedEvent(USER_ID, oldToken, oldExpiresAt)
                     )
                     .when(new ResendVerificationEmailCommand(USER_ID, CORRELATION_ID.toString(), null))
@@ -407,8 +375,7 @@ class SimpleUserCommandBusTest {
     private static class UserCommandBusFixture {
         private final InMemoryEventStore eventStore = new InMemoryEventStore();
         private final InMemoryEventBus eventBus = new InMemoryEventBus();
-        private final MockPasswordEncoder passwordEncoder = new MockPasswordEncoder();
-        private final UserCommandHandler commandHandler = new UserCommandHandler(eventStore, eventBus, passwordEncoder);
+        private final UserCommandHandler commandHandler = new UserCommandHandler(eventStore, eventBus);
         private final SimpleUserCommandBus commandBus = new SimpleUserCommandBus(commandHandler);
 
         private String aggregateId;
@@ -549,7 +516,6 @@ class SimpleUserCommandBusTest {
                     assertEqual("firstName", exp.getFirstName(), act.getFirstName());
                     assertEqual("lastName", exp.getLastName(), act.getLastName());
                     assertEqual("email", exp.getEmail(), act.getEmail());
-                    assertEqual("password", exp.getPassword(), act.getPassword());
                     assertEqual("status", exp.getStatus(), act.getStatus());
                 }
                 case VerificationTokenGeneratedEvent exp -> {
@@ -591,20 +557,6 @@ class SimpleUserCommandBusTest {
                         String.format("Event field '%s': expected <%s> but got <%s>", fieldName, expected, actual)
                 );
             }
-        }
-    }
-
-    /**
-     * Mock password encoder for testing.
-     * Returns a fixed hash for predictable testing.
-     */
-    private static class MockPasswordEncoder implements EncodePassword {
-        @Override
-        public String encode(String password) {
-            if (password == null || password.isBlank()) {
-                throw new InvalidUserStateException("Password cannot be empty");
-            }
-            return PASSWORD_HASH;
         }
     }
 

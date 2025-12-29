@@ -28,9 +28,9 @@ POST {{baseUrl}}/api/users
 Content-Type: {{mediaTypeV1}}
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
+Idempotency-Key: {{$random.uuid}}
 
 {
-  "userId": "user-dbac0438-ec56-4634-827c-f6a465a9206b",
   "firstName": "Hamza",
   "lastName": "Samid",
   "email": "hamza00111@gmail.com",

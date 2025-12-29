@@ -7,6 +7,7 @@ import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.user.command.domain.User;
 import com.hsamid.bikerental.user.command.domain.commands.*;
 import com.hsamid.bikerental.user.command.domain.exception.*;
+import com.hsamid.bikerental.user.command.infrastructure.security.PasswordContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -16,11 +17,9 @@ import java.util.List;
 @Slf4j
 public class UserCommandHandler extends CommandHandler<String> {
 
-    private final EncodePassword passwordEncoder;
 
-    public UserCommandHandler(EventStore<String> eventStore, EventBus eventBus, EncodePassword passwordEncoder) {
+    public UserCommandHandler(EventStore<String> eventStore, EventBus eventBus) {
         super(eventStore, eventBus);
-        this.passwordEncoder = passwordEncoder;
     }
 
     public void handleRegisterUserCommand(RegisterUserCommand cmd) {
@@ -30,11 +29,14 @@ public class UserCommandHandler extends CommandHandler<String> {
             throw new UserAlreadyExistsException(cmd.userId());
         }
 
-        String encodedPassword = passwordEncoder.encode(cmd.password());
-        User user = User.register(cmd.userId(), cmd.firstName(), cmd.lastName(), cmd.email(), encodedPassword);
-
-        persistAndPublishEvents(cmd.userId(), user, -1);
-        log.info("Successfully registered user: {}", cmd.userId());
+        try {
+            PasswordContext.setPlainPassword(cmd.password());
+            User user = User.register(cmd.userId(), cmd.firstName(), cmd.lastName(), cmd.email());
+            persistAndPublishEvents(cmd.userId(), user, -1);
+            log.info("Successfully registered user: {}", cmd.userId());
+        } finally {
+            PasswordContext.clear();
+        }
     }
 
     /**

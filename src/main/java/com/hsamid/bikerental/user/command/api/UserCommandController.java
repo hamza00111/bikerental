@@ -63,9 +63,6 @@ public class UserCommandController {
     ) {
         String finalCorrelationId = correlationId != null ? correlationId : UUID.randomUUID().toString();
 
-        log.info("Received user registration request [userId={}, correlationId={}, idempotencyKey={}]",
-                request.userId(), finalCorrelationId, idempotencyKeyHeader);
-
         return parseIdempotencyKey(idempotencyKeyHeader)
                 .flatMap(idempotencyKey ->
                         checkIdempotencyCache(idempotencyKey)
@@ -117,8 +114,10 @@ public class UserCommandController {
             String correlationId,
             IdempotencyKey idempotencyKey) {
 
+        String userId = UUID.randomUUID().toString();
+
         RegisterUserCommand command = new RegisterUserCommand(
-                request.userId(),
+                userId,
                 request.firstName(),
                 request.lastName(),
                 request.email(),
@@ -131,18 +130,18 @@ public class UserCommandController {
                 .subscribeOn(Schedulers.boundedElastic())
                 .then(Mono.defer(() -> {
                     UserRegistrationResponse responseBody = new UserRegistrationResponse(
-                            request.userId(),
+                            userId,
                             "An email has been sent to " + request.email() + " for verification."
                     );
 
                     ResponseEntity<UserRegistrationResponse> responseEntity = ResponseEntity
                             .status(HttpStatus.CREATED)
-                            .header("Location", "/api/users/" + request.userId())
+                            .header("Location", "/api/users/" + userId)
                             .body(responseBody);
 
                     if (idempotencyKey != null) {
                         Map<String, String> headers = new HashMap<>();
-                        headers.put("Location", "/api/users/" + request.userId());
+                        headers.put("Location", "/api/users/" + userId);
 
                         CachedResponse cachedResponse = CachedResponse.from(
                                 responseBody,
@@ -160,14 +159,11 @@ public class UserCommandController {
                     return Mono.just(responseEntity);
                 }))
                 .doOnSuccess(response ->
-                        log.info("Successfully registered user: {} [correlationId={}]", request.userId(), correlationId)
+                        log.info("Successfully registered user: {} [correlationId={}]", userId, correlationId)
                 );
     }
 
     public record RegisterUserRequest(
-            @NotBlank(message = "UserId should not be blank")
-            String userId,
-
             @NotBlank(message = "First name should not be blank")
             String firstName,
 

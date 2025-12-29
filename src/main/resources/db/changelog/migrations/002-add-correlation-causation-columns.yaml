@@ -1,0 +1,35 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-correlation-causation-columns
+      author: bikerental-system
+      comment: "Add correlationId and causationId columns for event tracing"
+      changes:
+        - addColumn:
+            tableName: event_store
+            columns:
+              - column:
+                  name: correlation_id
+                  type: VARCHAR(255)
+                  remarks: "Tracks the entire workflow/transaction across all events"
+              - column:
+                  name: causation_id
+                  type: VARCHAR(255)
+                  remarks: "Tracks the immediate cause (the event ID that triggered this event)"
+
+        - createIndex:
+            indexName: idx_correlation_id
+            tableName: event_store
+            columns:
+              - column:
+                  name: correlation_id
+
+      rollback:
+        - dropIndex:
+            indexName: idx_correlation_id
+            tableName: event_store
+        - dropColumn:
+            tableName: event_store
+            columnName: causation_id
+        - dropColumn:
+            tableName: event_store
+            columnName: correlation_id
