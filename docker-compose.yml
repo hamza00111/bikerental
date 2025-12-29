@@ -85,6 +85,15 @@ services:
     networks:
       - bikerental-network
 
+  # Redis - Cache
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+
   # MailHog - SMTP Server for Testing
   mailhog:
     image: mailhog/mailhog:latest
@@ -103,3 +112,4 @@ networks:
 volumes:
   postgres-data:
   mongo-data:
+  redis-data:

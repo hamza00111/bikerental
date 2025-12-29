@@ -1,7 +1,8 @@
-package com.hsamid.bikerental.user.command.domain;
+package com.hsamid.bikerental.user.command;
 
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
+import com.hsamid.bikerental.user.command.domain.User;
 import com.hsamid.bikerental.user.command.domain.events.UserEmailVerifiedEvent;
 import com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent;
 import com.hsamid.bikerental.user.command.domain.events.VerificationTokenGeneratedEvent;
@@ -224,7 +225,7 @@ class UserTest {
             user.markEventsAsCommitted();
 
             // When: Generate new verification token
-            user.generateNewVerificationToken();
+            user.resendVerificationToken();
 
             // Then: New VerificationTokenGeneratedEvent is emitted
             List<DomainEvent> uncommittedEvents = user.getUncommittedEvents();
@@ -253,7 +254,7 @@ class UserTest {
             user.markEventsAsCommitted();
 
             // When/Then: Try to generate new token for verified user
-            assertThrows(EmailAlreadyVerifiedException.class, user::generateNewVerificationToken
+            assertThrows(EmailAlreadyVerifiedException.class, user::resendVerificationToken
             );
         }
     }

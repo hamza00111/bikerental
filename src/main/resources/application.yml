@@ -30,7 +30,18 @@ spring:
   data:
     mongodb:
       uri: mongodb://bikerental:bikerental@localhost:27017/bikerental?authSource=admin
-      auto-index-creation: true  # Automatically create indexes
+      auto-index-creation: true
+
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
 
   # Liquibase Configuration (Event Store schema only)
   liquibase:
@@ -76,6 +87,11 @@ logging:
     liquibase: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+idempotency:
+  enabled: true
+  ttl: 24h
+  required: false
 
 # Application-specific Configuration
 bikerental:

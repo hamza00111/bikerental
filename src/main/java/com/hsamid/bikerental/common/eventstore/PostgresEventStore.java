@@ -1,6 +1,9 @@
 package com.hsamid.bikerental.common.eventstore;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.domain.exception.ConcurrencyException;
@@ -11,7 +14,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.List;
 
 /**
@@ -41,15 +43,15 @@ public class PostgresEventStore implements EventStore<String> {
 
         if (currentVersion == null && expectedVersion != -1) {
             throw new ConcurrencyException(
-                "Aggregate " + aggregateId + " does not exist, but expectedVersion was " + expectedVersion
+                    "Aggregate " + aggregateId + " does not exist, but expectedVersion was " + expectedVersion
             );
         }
 
         if (currentVersion != null && !currentVersion.equals(expectedVersion)) {
             throw new ConcurrencyException(
-                "Concurrency conflict for aggregate " + aggregateId +
-                ". Expected version: " + expectedVersion +
-                ", actual version: " + currentVersion
+                    "Concurrency conflict for aggregate " + aggregateId +
+                            ". Expected version: " + expectedVersion +
+                            ", actual version: " + currentVersion
             );
         }
 
@@ -64,23 +66,23 @@ public class PostgresEventStore implements EventStore<String> {
 
     private void saveEvent(String aggregateId, DomainEvent event, long version) {
         try {
-            String eventData = objectMapper.writeValueAsString(event);
+            String eventPayload = extractDomainData(event);
             String aggregateType = extractAggregateType(aggregateId);
 
             jdbcTemplate.update(
-                """
-                INSERT INTO event_store (
-                    event_id, aggregate_id, aggregate_type, event_type,
-                    event_version, event_data, timestamp
-                ) VALUES (?::uuid, ?, ?, ?, ?, ?::jsonb, ?)
-                """,
-                event.getEventId(),
-                aggregateId,
-                aggregateType,
-                event.getClass().getName(),  // Store full class name for deserialization
-                version,
-                eventData,
-                event.getOccurredOn()
+                    """
+                            INSERT INTO event_store (
+                                event_id, aggregate_id, aggregate_type, event_type,
+                                event_version, event_data, timestamp
+                            ) VALUES (?::uuid, ?, ?, ?, ?, ?::jsonb, ?)
+                            """,
+                    event.getEventId(),
+                    aggregateId,
+                    aggregateType,
+                    event.getClass().getName(),
+                    version,
+                    eventPayload,
+                    event.getOccurredOn()
             );
         } catch (Exception e) {
             log.error("Failed to save event for aggregate {}", aggregateId, e);
@@ -96,17 +98,17 @@ public class PostgresEventStore implements EventStore<String> {
     @Override
     public List<DomainEvent> getEventsForAggregate(String aggregateId, long fromVersion) {
         String sql = """
-            SELECT event_data, event_type
-            FROM event_store
-            WHERE aggregate_id = ? AND event_version >= ?
-            ORDER BY event_version
-            """;
+                SELECT event_data, event_type
+                FROM event_store
+                WHERE aggregate_id = ? AND event_version >= ?
+                ORDER BY event_version
+                """;
 
         List<DomainEvent> events = jdbcTemplate.query(
-            sql,
-            (rs, rowNum) -> deserializeEvent(rs),
-            aggregateId,
-            fromVersion
+                sql,
+                (rs, rowNum) -> deserializeEvent(rs),
+                aggregateId,
+                fromVersion
         );
 
         log.debug("Loaded {} events for aggregate {} from version {}", events.size(), aggregateId, fromVersion);
@@ -116,15 +118,15 @@ public class PostgresEventStore implements EventStore<String> {
     private Long getCurrentVersion(String aggregateId) {
         String sql = "SELECT MAX(event_version) FROM event_store WHERE aggregate_id = ?";
         return jdbcTemplate.query(
-            sql,
-            rs -> {
-                if (!rs.next()) {
-                    return null;
-                }
-                long version = rs.getLong(1);
-                return rs.wasNull() ? null : version;
-            },
-            aggregateId
+                sql,
+                rs -> {
+                    if (!rs.next()) {
+                        return null;
+                    }
+                    long version = rs.getLong(1);
+                    return rs.wasNull() ? null : version;
+                },
+                aggregateId
         );
     }
 
@@ -148,5 +150,21 @@ public class PostgresEventStore implements EventStore<String> {
             return prefix.substring(0, 1).toUpperCase() + prefix.substring(1);
         }
         return "Unknown";
+    }
+
+    private String extractDomainData(DomainEvent event) throws JsonProcessingException {
+        JsonNode node = objectMapper.valueToTree(event);
+
+        if (node instanceof ObjectNode objectNode) {
+            objectNode.remove("eventId");
+            objectNode.remove("aggregateId");
+            objectNode.remove("occurredOn");
+            objectNode.remove("eventVersion");
+            objectNode.remove("correlationId");
+            objectNode.remove("causationId");
+            objectNode.remove("eventType");
+        }
+
+        return objectMapper.writeValueAsString(node);
     }
 }

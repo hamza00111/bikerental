@@ -20,8 +20,12 @@ public final class BikeRegisteredEvent extends BikeEvent {
     /**
      * Constructor for creating new events (business logic).
      */
-    public BikeRegisteredEvent(String bikeId, BikeType bikeType, Location location) {
-        super(bikeId);
+    public BikeRegisteredEvent(String bikeId,
+                               BikeType bikeType,
+                               Location location,
+                               String correlationId,
+                               String causationId) {
+        super(bikeId, correlationId, causationId);
         this.bikeId = bikeId;
         this.bikeType = bikeType;
         this.location = location;

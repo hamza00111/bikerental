@@ -17,7 +17,7 @@ public record Location(double latitude, double longitude) {
         this.longitude = longitude;
     }
 
-    public static void validate(double longitude, double latitude) {
+    public static void validate(double latitude, double longitude) {
         if (latitude < -90 || latitude > 90) {
             throw new InvalidLocationException(
                     latitude,
