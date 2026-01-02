@@ -93,6 +93,32 @@ idempotency:
   ttl: 24h
   required: false
 
+# Projection Error Handling Configuration
+projection:
+  retry:
+    max-attempts: 3              # Max retry attempts before DLQ
+    initial-backoff: 1000        # Initial backoff in ms
+    backoff-multiplier: 2.0      # Exponential backoff multiplier
+    max-backoff: 10000           # Max backoff in ms
+  dlq:
+    max-size-alert: 100          # Alert when DLQ exceeds this size
+    max-age-alert-minutes: 60    # Alert when oldest failure exceeds this age
+  resilience:
+    enabled: true                # Enable resilient event processing
+
+# Spring Boot Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+      base-path: /actuator
+  health:
+    show-details: always
+  endpoint:
+    health:
+      show-components: always
+
 # Application-specific Configuration
 bikerental:
   event-sourcing:

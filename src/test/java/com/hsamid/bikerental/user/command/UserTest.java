@@ -32,7 +32,7 @@ class UserTest {
     class UserRegistration {
 
         @Test
-        @DisplayName("Given valid inputs, when registering user, then verification token is generated")
+        @DisplayName("Given valid inputs, when registering user, then UserRegisteredEvent is emitted")
         void register_shouldGenerateVerificationToken() {
             // When
             User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
@@ -40,16 +40,12 @@ class UserTest {
             // Then
             List<DomainEvent> uncommittedEvents = user.getUncommittedEvents();
 
-            assertEquals(2, uncommittedEvents.size(),
-                "Should emit UserRegisteredEvent and VerificationTokenGeneratedEvent");
+            assertEquals(1, uncommittedEvents.size(),
+                "Should emit only UserRegisteredEvent");
 
             assertInstanceOf(UserRegisteredEvent.class,
                     uncommittedEvents.get(0),
                     "First event should be UserRegisteredEvent");
-
-            assertInstanceOf(VerificationTokenGeneratedEvent.class,
-                    uncommittedEvents.get(1),
-                    "Second event should be VerificationTokenGeneratedEvent");
 
             UserRegisteredEvent registeredEvent = (UserRegisteredEvent) uncommittedEvents.get(0);
             assertEquals(USER_ID, registeredEvent.getUserId());
@@ -58,7 +54,15 @@ class UserTest {
             assertEquals(EMAIL, registeredEvent.getEmail());
             assertEquals(UserStatus.NOT_VERIFIED, registeredEvent.getStatus());
 
-            VerificationTokenGeneratedEvent tokenEvent = (VerificationTokenGeneratedEvent) uncommittedEvents.get(1);
+            // Verify token generation is separate
+            user.markEventsAsCommitted();
+            user.generateVerificationToken();
+
+            List<DomainEvent> tokenEvents = user.getUncommittedEvents();
+            assertEquals(1, tokenEvents.size());
+
+            assertInstanceOf(VerificationTokenGeneratedEvent.class, tokenEvents.get(0));
+            VerificationTokenGeneratedEvent tokenEvent = (VerificationTokenGeneratedEvent) tokenEvents.get(0);
             assertEquals(USER_ID, tokenEvent.getUserId());
             assertNotNull(tokenEvent.getToken(), "Token should be generated");
             assertNotNull(tokenEvent.getExpiresAt(), "Token expiry should be set");
@@ -116,6 +120,8 @@ class UserTest {
         void verifyEmail_withValidToken_shouldVerifyUser() {
             // Given: User registered with verification token
             User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            user.markEventsAsCommitted();
+            user.generateVerificationToken();
             String token = extractTokenFromEvents(user.getUncommittedEvents());
             user.markEventsAsCommitted();
 
@@ -141,6 +147,8 @@ class UserTest {
             // Given: User registered with verification token
             User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
             user.markEventsAsCommitted();
+            user.generateVerificationToken();
+            user.markEventsAsCommitted();
 
             // When/Then: Verify with wrong token
             assertThrows(InvalidVerificationTokenException.class, () ->
@@ -153,6 +161,8 @@ class UserTest {
         void verifyEmail_whenAlreadyVerified_shouldThrowException() {
             // Given: User registered and already verified
             User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            user.markEventsAsCommitted();
+            user.generateVerificationToken();
             String token = extractTokenFromEvents(user.getUncommittedEvents());
             user.markEventsAsCommitted();
 
@@ -211,6 +221,8 @@ class UserTest {
         void generateNewVerificationToken_shouldGenerateNewToken() {
             // Given: User registered with initial token
             User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            user.markEventsAsCommitted();
+            user.generateVerificationToken();
             String initialToken = extractTokenFromEvents(user.getUncommittedEvents());
             user.markEventsAsCommitted();
 
@@ -237,6 +249,8 @@ class UserTest {
         void generateNewVerificationToken_whenAlreadyVerified_shouldThrowException() {
             // Given: User registered and verified
             User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            user.markEventsAsCommitted();
+            user.generateVerificationToken();
             String token = extractTokenFromEvents(user.getUncommittedEvents());
             user.markEventsAsCommitted();
 

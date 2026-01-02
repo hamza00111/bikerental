@@ -1,0 +1,39 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-add-global-sequence
+      author: bikerental-system
+      comment: "Add dedicated global_sequence column for event ordering"
+      changes:
+        # Create sequence for global ordering
+        - sql:
+            sql: CREATE SEQUENCE event_store_global_seq START WITH 1 INCREMENT BY 1
+
+        # Add global_sequence column with default from sequence
+        - addColumn:
+            tableName: event_store
+            columns:
+              - column:
+                  name: global_sequence
+                  type: BIGINT
+                  defaultValueSequenceNext: event_store_global_seq
+                  constraints:
+                    nullable: false
+
+        # Create unique index on global_sequence
+        - createIndex:
+            indexName: idx_global_sequence
+            tableName: event_store
+            unique: true
+            columns:
+              - column:
+                  name: global_sequence
+
+      rollback:
+        - dropIndex:
+            indexName: idx_global_sequence
+            tableName: event_store
+        - dropColumn:
+            tableName: event_store
+            columnName: global_sequence
+        - sql:
+            sql: DROP SEQUENCE IF EXISTS event_store_global_seq

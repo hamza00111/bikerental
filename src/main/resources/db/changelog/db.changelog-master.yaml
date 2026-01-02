@@ -5,4 +5,6 @@ databaseChangeLog:
       file: db/changelog/migrations/002-add-correlation-causation-columns.yaml
   - include:
       file: db/changelog/migrations/003-create-snapshots-table.yaml
+  - include:
+      file: db/changelog/migrations/004-add-global-sequence.yaml
   # Note: Read models are now stored in MongoDB, not PostgreSQL

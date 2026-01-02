@@ -19,13 +19,12 @@ public final class BikeRegisteredEvent extends BikeEvent {
 
     /**
      * Constructor for creating new events (business logic).
+     * Uses EventContext for correlation/causation IDs.
      */
     public BikeRegisteredEvent(String bikeId,
                                BikeType bikeType,
-                               Location location,
-                               String correlationId,
-                               String causationId) {
-        super(bikeId, correlationId, causationId);
+                               Location location) {
+        super(bikeId);
         this.bikeId = bikeId;
         this.bikeType = bikeType;
         this.location = location;

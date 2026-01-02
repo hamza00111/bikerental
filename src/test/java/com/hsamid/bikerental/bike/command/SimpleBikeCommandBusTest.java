@@ -72,7 +72,7 @@ class SimpleBikeCommandBusTest {
     }
 
     private static @NonNull BikeRegisteredEvent getBikeRegisteredEvent() {
-        return new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM, null, null);
+        return new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM);
     }
 
     @Nested
@@ -496,6 +496,29 @@ class SimpleBikeCommandBusTest {
         @Override
         public List<DomainEvent> getEventsForAggregate(String aggregateId, long fromVersion) {
             return eventsByAggregate.getOrDefault(aggregateId, java.util.Collections.emptyList());
+        }
+
+        @Override
+        public List<DomainEvent> getEventsByGlobalSequence(long fromSequence, long toSequence) {
+            return List.of();
+        }
+
+        @Override
+        public long getLatestGlobalSequence() {
+            return 0;
+        }
+
+        @Override
+        public Long getGlobalSequenceByEventId(String eventId) {
+            // For test purposes, find event by ID and return a mock sequence
+            for (List<DomainEvent> events : eventsByAggregate.values()) {
+                for (int i = 0; i < events.size(); i++) {
+                    if (events.get(i).getEventId().equals(eventId)) {
+                        return (long) (i + 1);
+                    }
+                }
+            }
+            return null;
         }
 
         @Override

@@ -6,40 +6,41 @@ import com.hsamid.bikerental.bike.query.projections.BikeProjection;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Configuration class to register event handlers (projections) with the event bus.
- * This wiring is done manually (no framework magic) as per the architecture requirements.
+ * Configuration class to register bike event handlers with the bike-specific event bus.
+ * Uses bike-context event bus for bounded context isolation.
  */
 @Configuration
 public class BikeEventHandlerConfiguration {
     private static final Logger log = LoggerFactory.getLogger(BikeEventHandlerConfiguration.class);
 
-    private final EventBus eventBus;
+    private final EventBus bikeEventBus;
     private final BikeProjection bikeProjection;
 
     public BikeEventHandlerConfiguration(
-            EventBus eventBus,
+            @Qualifier("bikeEventBus") EventBus bikeEventBus,
             BikeProjection bikeProjection) {
-        this.eventBus = eventBus;
+        this.bikeEventBus = bikeEventBus;
         this.bikeProjection = bikeProjection;
     }
 
     /**
-     * Register all event handlers (projections) after Spring context initialization.
+     * Register all event handlers (projections) with bike-specific event bus.
      */
     @PostConstruct
     public void registerEventHandlers() {
-        log.info("Registering Bike event handlers...");
+        log.info("Registering Bike event handlers with bike event bus...");
 
-        // Register Bike event handlers
-        eventBus.subscribe(BikeRegisteredEvent.class, bikeProjection);
-        eventBus.subscribe(BikeLocationUpdatedEvent.class, bikeProjection);
-        eventBus.subscribe(BikeMarkedForMaintenanceEvent.class, bikeProjection);
-        eventBus.subscribe(BikeMaintenanceCompletedEvent.class, bikeProjection);
-        eventBus.subscribe(BikeRetiredEvent.class, bikeProjection);
+        // Register Bike event handlers to bike-specific event bus
+        bikeEventBus.subscribe(BikeRegisteredEvent.class, bikeProjection);
+        bikeEventBus.subscribe(BikeLocationUpdatedEvent.class, bikeProjection);
+        bikeEventBus.subscribe(BikeMarkedForMaintenanceEvent.class, bikeProjection);
+        bikeEventBus.subscribe(BikeMaintenanceCompletedEvent.class, bikeProjection);
+        bikeEventBus.subscribe(BikeRetiredEvent.class, bikeProjection);
 
-        log.info("Event handlers registered successfully");
+        log.info("Bike event handlers registered successfully");
     }
 }

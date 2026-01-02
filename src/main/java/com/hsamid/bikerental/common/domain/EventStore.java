@@ -37,4 +37,31 @@ public interface EventStore<T> {
      * @return List of events from the specified version onwards
      */
     List<DomainEvent> getEventsForAggregate(T aggregateId, long fromVersion);
+
+    /**
+     * Retrieve events by global sequence range.
+     * Used for rebuilding read models in correct temporal order across all aggregates.
+     *
+     * @param fromSequence Start from this global sequence (inclusive)
+     * @param toSequence End at this global sequence (inclusive)
+     * @return List of events ordered by global sequence
+     */
+    List<DomainEvent> getEventsByGlobalSequence(long fromSequence, long toSequence);
+
+    /**
+     * Get the latest global sequence number.
+     * Used to track progress when rebuilding read models.
+     *
+     * @return The highest global sequence number in the event store, or 0 if empty
+     */
+    long getLatestGlobalSequence();
+
+    /**
+     * Get the global sequence number for a specific event.
+     * Used when storing failed events to DLQ to preserve ordering information.
+     *
+     * @param eventId The event identifier
+     * @return The global sequence number, or null if event not found
+     */
+    Long getGlobalSequenceByEventId(String eventId);
 }

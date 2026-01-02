@@ -9,8 +9,6 @@ import com.hsamid.bikerental.common.idempotency.exceptions.InvalidIdempotencyKey
 import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import com.hsamid.bikerental.common.valueobjects.bike.Location;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -172,12 +170,8 @@ public class BikeCommandController {
             @NotNull(message = "Bike type must not be null")
             BikeType bikeType,
 
-            @Min(value = -90, message = "Latitude must be at least -90")
-            @Max(value = 90, message = "Latitude must be at most 90")
             double latitude,
 
-            @Min(value = -180, message = "Longitude must be at least -180")
-            @Max(value = 180, message = "Longitude must be at most 180")
             double longitude
     ) {}
 

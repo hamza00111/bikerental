@@ -39,14 +39,13 @@ class SimpleUserCommandBusTest {
     class RegisterUser {
 
         @Test
-        @DisplayName("Given no prior activity, when RegisterUserCommand, then UserRegisteredEvent and VerificationTokenGeneratedEvent")
+        @DisplayName("Given no prior activity, when RegisterUserCommand, then UserRegisteredEvent")
         void canRegisterUser() {
             fixture()
                     .givenNoPriorActivity()
                     .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
                     .expectEvents(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, null, null) // null = verify token exists
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED)
                     );
         }
 
@@ -159,8 +158,7 @@ class SimpleUserCommandBusTest {
                     .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED))
                     .when(new RegisterUserCommand(userId2, "Jane", "Smith", email2, PASSWORD, CORRELATION_ID.toString(), null))
                     .expectEvents(
-                        new UserRegisteredEvent(userId2, "Jane", "Smith", email2, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(userId2, null, null)
+                        new UserRegisteredEvent(userId2, "Jane", "Smith", email2, UserStatus.NOT_VERIFIED)
                     );
         }
     }
@@ -176,8 +174,7 @@ class SimpleUserCommandBusTest {
                     .givenNoPriorActivity()
                     .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
                     .expectEvents(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, null, null)
+                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED)
                     )
                     .expectVersion(-1);
         }
@@ -597,6 +594,35 @@ class SimpleUserCommandBusTest {
             );
             existingEvents.addAll(events);
             versionsByAggregate.put(aggregateId, expectedVersion);
+        }
+
+        @Override
+        public List<DomainEvent> getEventsByGlobalSequence(long fromSequence, long toSequence) {
+            // For test purposes, return all events (in-memory store doesn't track global sequence)
+            return eventsByAggregate.values().stream()
+                    .flatMap(List::stream)
+                    .toList();
+        }
+
+        @Override
+        public long getLatestGlobalSequence() {
+            // For test purposes, return total event count
+            return eventsByAggregate.values().stream()
+                    .mapToLong(List::size)
+                    .sum();
+        }
+
+        @Override
+        public Long getGlobalSequenceByEventId(String eventId) {
+            // For test purposes, find event by ID and return a mock sequence
+            for (List<DomainEvent> events : eventsByAggregate.values()) {
+                for (int i = 0; i < events.size(); i++) {
+                    if (events.get(i).getEventId().equals(eventId)) {
+                        return (long) (i + 1); // Simple sequential numbering
+                    }
+                }
+            }
+            return null; // Event not found
         }
     }
 

@@ -10,6 +10,7 @@ import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.common.domain.EventStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -19,7 +20,7 @@ public class BikeCommandHandler extends CommandHandler<String> {
 
     private static final Logger log = LoggerFactory.getLogger(BikeCommandHandler.class);
 
-    public BikeCommandHandler(EventStore<String> eventStore, EventBus eventBus) {
+    public BikeCommandHandler(EventStore<String> eventStore, @Qualifier("bikeEventBus") EventBus eventBus) {
         super(eventStore, eventBus);
     }
 
@@ -32,9 +33,7 @@ public class BikeCommandHandler extends CommandHandler<String> {
         Bike bike = Bike.register(
                 command.bikeId(),
                 command.bikeType(),
-                command.location(),
-                command.correlationId(),
-                command.causationId()
+                command.location()
         );
         persistAndPublishEvents(command.bikeId(), bike, -1);
 

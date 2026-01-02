@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -309,7 +310,7 @@ class BikeCommandControllerIntegrationTest {
     }
 
     @Test
-    @DisplayName("Register bike with invalid latitude returns 400")
+    @DisplayName("Register bike with invalid latitude returns 422")
     void registerBikeWithInvalidLatitude() {
         // Latitude > 90 (invalid)
         String requestBody = """
@@ -325,7 +326,7 @@ class BikeCommandControllerIntegrationTest {
                 .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
                 .bodyValue(requestBody)
                 .exchange()
-                .expectStatus().isBadRequest()
+                .expectStatus().isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY)
                 .expectBody()
                 .jsonPath("$.title").exists()
                 .jsonPath("$.detail").exists();
@@ -343,7 +344,7 @@ class BikeCommandControllerIntegrationTest {
                 .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
                 .bodyValue(requestBody2)
                 .exchange()
-                .expectStatus().isBadRequest();
+                .expectStatus().isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     @Test
@@ -362,7 +363,7 @@ class BikeCommandControllerIntegrationTest {
                 .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
                 .bodyValue(requestBody)
                 .exchange()
-                .expectStatus().isBadRequest();
+                .expectStatus().isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
 
         String requestBody2 = """
             {
@@ -377,11 +378,11 @@ class BikeCommandControllerIntegrationTest {
                 .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
                 .bodyValue(requestBody2)
                 .exchange()
-                .expectStatus().isBadRequest();
+                .expectStatus().isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     @Test
-    @DisplayName("Register bike with null bike type returns 400")
+    @DisplayName("Register bike with null bike type returns 422")
     void registerBikeWithNullBikeType() {
         String requestBody = """
             {
