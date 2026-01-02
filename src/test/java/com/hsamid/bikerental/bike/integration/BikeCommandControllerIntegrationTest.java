@@ -937,11 +937,11 @@ class BikeCommandControllerIntegrationTest {
         assertThat(events).hasSize(5);
         org.assertj.core.api.Assertions.assertThat(events.stream().map(DomainEvent::getEventType))
                 .containsExactly(
-                        BikeRegisteredEvent.class.getSimpleName(),
-                        BikeLocationUpdatedEvent.class.getSimpleName(),
-                        BikeMarkedForMaintenanceEvent.class.getSimpleName(),
-                        BikeMaintenanceCompletedEvent.class.getSimpleName(),
-                        BikeRetiredEvent.class.getSimpleName()
+                        "bike.registered.v1",
+                        "bike.location_updated.v1",
+                        "bike.marked_for_maintenance.v1",
+                        "bike.maintenance_completed.v1",
+                        "bike.retired.v1"
                 );
     }
 }
