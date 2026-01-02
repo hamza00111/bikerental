@@ -7,9 +7,6 @@ import java.util.Optional;
 
 /**
  * Interface for providing DLQ health metrics from a bounded context.
- * Enables aggregated health monitoring without coupling common module to specific contexts.
- *
- * Each bounded context (bike, user, etc.) implements this to expose its DLQ health.
  */
 public interface DLQHealthProvider {
 

@@ -16,12 +16,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Resilient implementation of EventBus with automatic retry and DLQ support.
- * Uses Spring Retry for exponential backoff and retry management.
- * Can be configured with context-specific DLQ writers for bounded context isolation.
- *
- * Note: This class is NOT annotated with @Component. Instead, context-specific beans
- * are created in BikeEventBusConfiguration and UserEventBusConfiguration with their
- * respective DLQ writers to maintain bounded context isolation.
  */
 public class ResilientEventBus implements EventBus {
 

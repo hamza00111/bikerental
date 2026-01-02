@@ -7,14 +7,8 @@ import org.springframework.retry.backoff.ExponentialBackOffPolicy;
 import org.springframework.retry.policy.SimpleRetryPolicy;
 import org.springframework.retry.support.RetryTemplate;
 
-import java.util.Map;
-
 /**
  * Configuration for resilient event processing.
- * ResilientEventBus is marked as @Primary to be used instead of InMemoryEventBus.
- *
- * To disable resilient processing and use basic InMemoryEventBus, set:
- * projection.resilience.enabled=false
  */
 @Configuration
 public class ResilientEventBusConfiguration {

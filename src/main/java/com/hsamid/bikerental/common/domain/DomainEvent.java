@@ -62,13 +62,14 @@ public abstract class DomainEvent {
     }
 
     /**
-     * Get the simple class name of this event.
-     * Used for logging and debugging.
+     * Get the logical event type name for this event.
+     * Uses EventTypeRegistry to return a logical name (e.g., "bike.registered.v1")
+     * instead of the Java class name, allowing package refactoring without breaking event history.
      *
-     * @return the event type (e.g., "BikeRegisteredEvent")
+     * @return the logical event type (e.g., "bike.registered.v1")
      */
     public String getEventType() {
-        return this.getClass().getSimpleName();
+        return EventTypeRegistry.getEventType(this);
     }
 
     /**

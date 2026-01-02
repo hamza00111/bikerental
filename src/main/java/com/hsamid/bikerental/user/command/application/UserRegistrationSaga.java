@@ -9,14 +9,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 /**
  * Saga (process manager) that orchestrates the user registration workflow.
- *
- * Responsibilities:
- * - When UserRegisteredEvent occurs, generate verification token
- *
- * This creates proper event causation chains:
- * RegisterUserCommand → UserRegisteredEvent → GenerateVerificationTokenCommand → VerificationTokenGeneratedEvent
  */
 @Component
 @Slf4j
@@ -30,10 +26,8 @@ public class UserRegistrationSaga implements EventHandler<UserEvent> {
 
     @Override
     public void handle(UserEvent event) {
-        switch (event) {
-            case UserRegisteredEvent e -> onUserRegistered(e);
-            default -> {
-            }
+        if (Objects.requireNonNull(event) instanceof UserRegisteredEvent e) {
+            onUserRegistered(e);
         }
     }
 

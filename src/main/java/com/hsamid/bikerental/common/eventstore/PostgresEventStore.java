@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
+import com.hsamid.bikerental.common.domain.EventTypeRegistry;
 import com.hsamid.bikerental.common.domain.exception.ConcurrencyException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,6 +69,7 @@ public class PostgresEventStore implements EventStore<String> {
         try {
             String eventPayload = extractDomainData(event);
             String aggregateType = event.getAggregateType();
+            String eventType = EventTypeRegistry.getEventType(event);
 
             jdbcTemplate.update(
                     """
@@ -79,7 +81,7 @@ public class PostgresEventStore implements EventStore<String> {
                     event.getEventId(),
                     aggregateId,
                     aggregateType,
-                    event.getClass().getName(),
+                    eventType,
                     version,
                     eventPayload,
                     event.getOccurredOn(),
@@ -149,8 +151,8 @@ public class PostgresEventStore implements EventStore<String> {
                 }
             }
 
-            Class<?> eventClass = Class.forName(eventType);
-            return (DomainEvent) objectMapper.readValue(eventNode.toString(), eventClass);
+            Class<? extends DomainEvent> eventClass = EventTypeRegistry.getEventClass(eventType);
+            return objectMapper.readValue(eventNode.toString(), eventClass);
         } catch (Exception e) {
             log.error("Failed to deserialize event", e);
             throw new RuntimeException("Failed to deserialize event", e);

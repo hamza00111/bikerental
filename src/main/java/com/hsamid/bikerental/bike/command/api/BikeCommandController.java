@@ -1,6 +1,6 @@
 package com.hsamid.bikerental.bike.command.api;
 
-import com.hsamid.bikerental.bike.command.domain.commands.RegisterBikeCommand;
+import com.hsamid.bikerental.bike.command.domain.commands.*;
 import com.hsamid.bikerental.common.application.CommandBus;
 import com.hsamid.bikerental.common.idempotency.application.IdempotencyService;
 import com.hsamid.bikerental.common.idempotency.domain.CachedResponse;
@@ -86,6 +86,48 @@ public class BikeCommandController {
     }
 
     /**
+     * Update bike location.
+     * PUT /api/bikes/{id}/location
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
+     */
+    @PutMapping(value = "/{id}/update-location", produces = MEDIA_TYPE_V1)
+    public Mono<ResponseEntity<BikeResponse>> updateBikeLocation(
+            @PathVariable("id") String bikeId,
+            @RequestParam("lon") double longitude,
+            @RequestParam("lat") double latitude,
+            @RequestHeader(value = X_CORRELATION_ID, required = false) String correlationId) {
+
+        String finalCorrelationId = correlationId != null ? correlationId : UUID.randomUUID().toString();
+
+        log.info("Received bike location update request [bikeId={}, correlationId={}]",
+                bikeId, finalCorrelationId);
+
+        UpdateBikeLocationCommand command = new UpdateBikeLocationCommand(
+                bikeId,
+                longitude,
+                latitude,
+                finalCorrelationId,
+                null
+        );
+
+        return Mono.fromRunnable(() -> commandBus.dispatch(command))
+                .subscribeOn(Schedulers.boundedElastic())
+                .then(Mono.defer(() -> {
+                    BikeResponse responseBody = new BikeResponse(
+                            bikeId,
+                            "Bike location updated successfully"
+                    );
+
+                    return Mono.just(ResponseEntity.ok(responseBody));
+                }))
+                .doOnSuccess(response ->
+                        log.info("Successfully updated bike location: {} [correlationId={}]",
+                                bikeId,
+                                finalCorrelationId)
+                );
+    }
+
+    /**
      * Parse and validate idempotency key from header.
      */
     private Mono<IdempotencyKey> parseIdempotencyKey(String header) {
@@ -166,6 +208,118 @@ public class BikeCommandController {
                 );
     }
 
+    /**
+     * Mark bike as under maintenance.
+     * PUT /api/bikes/{id}/maintenance
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
+     */
+    @PutMapping(value = "/{id}/maintenance", produces = MEDIA_TYPE_V1)
+    public Mono<ResponseEntity<BikeResponse>> maintenanceBike(
+            @PathVariable("id") String bikeId,
+            @RequestHeader(value = X_CORRELATION_ID, required = false) String correlationId) {
+
+        String finalCorrelationId = correlationId != null ? correlationId : UUID.randomUUID().toString();
+
+        log.info("Received bike maintenance request [bikeId={}, correlationId={}]",
+                bikeId, finalCorrelationId);
+
+        MarkBikeForMaintenanceCommand command = new MarkBikeForMaintenanceCommand(
+                bikeId,
+                finalCorrelationId,
+                null
+        );
+
+        return Mono.fromRunnable(() -> commandBus.dispatch(command))
+                .subscribeOn(Schedulers.boundedElastic())
+                .then(Mono.defer(() -> {
+                    BikeResponse responseBody = new BikeResponse(
+                            bikeId,
+                            "Bike marked as under maintenance"
+                    );
+
+                    return Mono.just(ResponseEntity.ok(responseBody));
+                }))
+                .doOnSuccess(response ->
+                        log.info("Successfully marked bike as maintenance: {} [correlationId={}]",
+                                bikeId,
+                                finalCorrelationId)
+                );
+    }
+
+    /**
+     * Complete maintenance on a bike.
+     * PUT /api/bikes/{id}/complete-maintenance
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
+     */
+    @PutMapping(value = "/{id}/complete-maintenance", produces = MEDIA_TYPE_V1)
+    public Mono<ResponseEntity<BikeResponse>> completeMaintenance(
+            @PathVariable("id") String bikeId,
+            @RequestHeader(value = X_CORRELATION_ID, required = false) String correlationId) {
+
+        String finalCorrelationId = correlationId != null ? correlationId : UUID.randomUUID().toString();
+
+        log.info("Received request to complete maintenance for bike of id {} [correlationId={}]",
+                bikeId, finalCorrelationId);
+
+        CompleteBikeMaintenanceCommand command = new CompleteBikeMaintenanceCommand(
+                bikeId,
+                finalCorrelationId,
+                null
+        );
+
+        return Mono.fromRunnable(() -> commandBus.dispatch(command))
+                .subscribeOn(Schedulers.boundedElastic())
+                .then(Mono.defer(() -> {
+                    BikeResponse responseBody = new BikeResponse(
+                            bikeId,
+                            "Bike completed maintenance successfully"
+                    );
+
+                    return Mono.just(ResponseEntity.ok(responseBody));
+                }))
+                .doOnSuccess(response ->
+                        log.info("Successfully completed maintenance for bike: {} [correlationId={}]",
+                                bikeId, finalCorrelationId)
+                );
+    }
+
+    /**
+     * Retire a bike from service.
+     * DELETE /api/bikes/{id}/retire
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
+     */
+    @DeleteMapping(value = "/{id}/retire", produces = MEDIA_TYPE_V1)
+    public Mono<ResponseEntity<BikeResponse>> retireBike(
+            @PathVariable("id") String bikeId,
+            @RequestHeader(value = X_CORRELATION_ID, required = false) String correlationId) {
+
+        String finalCorrelationId = correlationId != null ? correlationId : UUID.randomUUID().toString();
+
+        log.info("Received request to retire bike of id {} [correlationId={}]",
+                bikeId, finalCorrelationId);
+
+        RetireBikeCommand command = new RetireBikeCommand(
+                bikeId,
+                finalCorrelationId,
+                null
+        );
+
+        return Mono.fromRunnable(() -> commandBus.dispatch(command))
+                .subscribeOn(Schedulers.boundedElastic())
+                .then(Mono.defer(() -> {
+                    BikeResponse responseBody = new BikeResponse(
+                            bikeId,
+                            "Bike retired successfully"
+                    );
+
+                    return Mono.just(ResponseEntity.ok(responseBody));
+                }))
+                .doOnSuccess(response ->
+                        log.info("Successfully retired bike: {} [correlationId={}]",
+                                bikeId, finalCorrelationId)
+                );
+    }
+
     public record RegisterBikeRequest(
             @NotNull(message = "Bike type must not be null")
             BikeType bikeType,
@@ -173,7 +327,9 @@ public class BikeCommandController {
             double latitude,
 
             double longitude
-    ) {}
+    ) {
+    }
 
-    public record BikeResponse(String bikeId, String message) {}
+    public record BikeResponse(String bikeId, String message) {
+    }
 }

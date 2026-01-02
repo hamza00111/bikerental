@@ -1,16 +1,14 @@
 package com.hsamid.bikerental.bike.integration;
 
 import com.hsamid.bikerental.bike.command.api.BikeCommandController;
-import com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent;
+import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.bike.query.readmodel.BikeReadModel;
 import com.hsamid.bikerental.bike.query.repository.BikeReadRepository;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -532,5 +530,418 @@ class BikeCommandControllerIntegrationTest {
                     List<BikeReadModel> allBikes = bikeReadRepository.findAll();
                     assertThat(allBikes).hasSize(5);
                 });
+    }
+
+    @Test
+    @DisplayName("Update bike location updates coordinates in read model")
+    void updateBikeLocation() {
+        // Given: Register a bike first
+        String registerRequest = """
+            {
+              "bikeType": "CITY",
+              "latitude": 52.3676,
+              "longitude": 4.9041
+            }
+            """;
+
+        BikeCommandController.BikeResponse registerResponse = webTestClient.post()
+                .uri("/api/bikes")
+                .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .bodyValue(registerRequest)
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody(BikeCommandController.BikeResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        String bikeId = registerResponse.bikeId();
+
+        // Wait for initial projection
+        await()
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                    assertThat(readModel).isNotNull();
+                });
+
+        // When: Update bike location
+        String correlationId = UUID.randomUUID().toString();
+        double newLat = 48.8566;
+        double newLon = 2.3522;
+
+        BikeCommandController.BikeResponse updateResponse = webTestClient.put()
+                .uri("/api/bikes/{id}/update-location?lat={lat}&lon={lon}", bikeId, newLat, newLon)
+                .header("X-Correlation-ID", correlationId)
+                .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(BikeCommandController.BikeResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        // Then: Response should confirm update
+        assertThat(updateResponse).isNotNull();
+        assertThat(updateResponse.bikeId()).isEqualTo(bikeId);
+        assertThat(updateResponse.message()).contains("location updated");
+
+        // Then: Read model should be updated with new coordinates
+        await()
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                    assertThat(readModel).isNotNull();
+                    assertThat(readModel.getLatitude()).isEqualTo(newLat);
+                    assertThat(readModel.getLongitude()).isEqualTo(newLon);
+                    assertThat(readModel.getStatus()).isEqualTo(BikeStatus.AVAILABLE);
+                });
+
+        // Then: Event store should contain both events
+        List<DomainEvent> events = eventStore.getEventsForAggregate(bikeId);
+        assertThat(events).hasSize(2); // BikeRegisteredEvent + BikeLocationUpdatedEvent
+    }
+
+    @Test
+    @DisplayName("Update location for non-existent bike returns 404")
+    void updateLocationForNonExistentBike() {
+        String nonExistentBikeId = UUID.randomUUID().toString();
+
+        webTestClient.put()
+                .uri("/api/bikes/{id}/update-location?lat={lat}&lon={lon}", nonExistentBikeId, 52.0, 4.0)
+                .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
+    @DisplayName("Bike maintenance tests")
+    @Nested
+    class BikeMaintenanceTests {
+
+        @Test
+        @DisplayName("Mark bike for maintenance changes status to IN_MAINTENANCE")
+        void markBikeForMaintenance() {
+            // Given: Register a bike first
+            String registerRequest = """
+                {
+                  "bikeType": "MOUNTAIN",
+                  "latitude": 40.7128,
+                  "longitude": -74.0060
+                }
+                """;
+
+            BikeCommandController.BikeResponse registerResponse = webTestClient.post()
+                    .uri("/api/bikes")
+                    .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                    .bodyValue(registerRequest)
+                    .exchange()
+                    .expectStatus().isCreated()
+                    .expectBody(BikeCommandController.BikeResponse.class)
+                    .returnResult()
+                    .getResponseBody();
+
+            String bikeId = registerResponse.bikeId();
+
+            // Wait for bike to be available
+            await()
+                    .atMost(Duration.ofSeconds(5))
+                    .untilAsserted(() -> {
+                        BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                        assertThat(readModel).isNotNull();
+                        assertThat(readModel.getStatus()).isEqualTo(BikeStatus.AVAILABLE);
+                    });
+
+            // When: Mark bike for maintenance
+            String correlationId = UUID.randomUUID().toString();
+
+            BikeCommandController.BikeResponse maintenanceResponse = webTestClient.put()
+                    .uri("/api/bikes/{id}/maintenance", bikeId)
+                    .header("X-Correlation-ID", correlationId)
+                    .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                    .exchange()
+                    .expectStatus().isOk()
+                    .expectBody(BikeCommandController.BikeResponse.class)
+                    .returnResult()
+                    .getResponseBody();
+
+            // Then: Response should confirm maintenance
+            assertThat(maintenanceResponse).isNotNull();
+            assertThat(maintenanceResponse.bikeId()).isEqualTo(bikeId);
+            assertThat(maintenanceResponse.message()).contains("maintenance");
+
+            // Then: Read model should show status as IN_MAINTENANCE
+            await()
+                    .atMost(Duration.ofSeconds(5))
+                    .untilAsserted(() -> {
+                        BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                        assertThat(readModel).isNotNull();
+                        assertThat(readModel.getStatus()).isEqualTo(BikeStatus.MAINTENANCE);
+                    });
+        }
+
+        @Test
+        @DisplayName("Complete maintenance changes status back to AVAILABLE")
+        void completeMaintenance() {
+            // Given: Register and mark bike for maintenance
+            String registerRequest = """
+                {
+                  "bikeType": "ELECTRIC",
+                  "latitude": 51.5074,
+                  "longitude": -0.1278
+                }
+                """;
+
+            BikeCommandController.BikeResponse registerResponse = webTestClient.post()
+                    .uri("/api/bikes")
+                    .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                    .bodyValue(registerRequest)
+                    .exchange()
+                    .expectStatus().isCreated()
+                    .expectBody(BikeCommandController.BikeResponse.class)
+                    .returnResult()
+                    .getResponseBody();
+
+            String bikeId = registerResponse.bikeId();
+
+            // Mark for maintenance
+            webTestClient.put()
+                    .uri("/api/bikes/{id}/maintenance", bikeId)
+                    .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                    .exchange()
+                    .expectStatus().isOk();
+
+            // Wait for maintenance status
+            await()
+                    .atMost(Duration.ofSeconds(5))
+                    .untilAsserted(() -> {
+                        BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                        assertThat(readModel).isNotNull();
+                        assertThat(readModel.getStatus()).isEqualTo(BikeStatus.MAINTENANCE);
+                    });
+
+            // When: Complete maintenance
+            String correlationId = UUID.randomUUID().toString();
+
+            BikeCommandController.BikeResponse completeResponse = webTestClient.put()
+                    .uri("/api/bikes/{id}/complete-maintenance", bikeId)
+                    .header("X-Correlation-ID", correlationId)
+                    .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                    .exchange()
+                    .expectStatus().isOk()
+                    .expectBody(BikeCommandController.BikeResponse.class)
+                    .returnResult()
+                    .getResponseBody();
+
+            // Then: Response should confirm completion
+            assertThat(completeResponse).isNotNull();
+            assertThat(completeResponse.bikeId()).isEqualTo(bikeId);
+            assertThat(completeResponse.message()).contains("completed");
+
+            // Then: Read model should show status as AVAILABLE again
+            await()
+                    .atMost(Duration.ofSeconds(5))
+                    .untilAsserted(() -> {
+                        BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                        assertThat(readModel).isNotNull();
+                        assertThat(readModel.getStatus()).isEqualTo(BikeStatus.AVAILABLE);
+                    });
+
+            // Verify event store has all events
+            List<DomainEvent> events = eventStore.getEventsForAggregate(bikeId);
+            assertThat(events).hasSize(3); // Registered + MarkedForMaintenance + MaintenanceCompleted
+        }
+
+        @Test
+        @DisplayName("Mark non-existent bike for maintenance returns 404")
+        void markNonExistentBikeForMaintenance() {
+            String nonExistentBikeId = UUID.randomUUID().toString();
+
+            webTestClient.put()
+                    .uri("/api/bikes/{id}/maintenance", nonExistentBikeId)
+                    .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                    .exchange()
+                    .expectStatus().isNotFound();
+        }
+
+        @Test
+        @DisplayName("Complete maintenance on non-existent bike returns 404")
+        void completeMaintenanceOnNonExistentBike() {
+            String nonExistentBikeId = UUID.randomUUID().toString();
+
+            webTestClient.put()
+                    .uri("/api/bikes/{id}/complete-maintenance", nonExistentBikeId)
+                    .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                    .exchange()
+                    .expectStatus().isNotFound();
+        }
+    }
+
+    @Test
+    @DisplayName("Retire bike changes status to RETIRED")
+    void retireBike() {
+        // Given: Register a bike first
+        String registerRequest = """
+            {
+              "bikeType": "KIDS",
+              "latitude": 35.6762,
+              "longitude": 139.6503
+            }
+            """;
+
+        BikeCommandController.BikeResponse registerResponse = webTestClient.post()
+                .uri("/api/bikes")
+                .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .bodyValue(registerRequest)
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody(BikeCommandController.BikeResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        String bikeId = registerResponse.bikeId();
+
+        // Wait for bike to be available
+        await()
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                    assertThat(readModel).isNotNull();
+                    assertThat(readModel.getStatus()).isEqualTo(BikeStatus.AVAILABLE);
+                });
+
+        // When: Retire bike
+        String correlationId = UUID.randomUUID().toString();
+
+        BikeCommandController.BikeResponse retireResponse = webTestClient.delete()
+                .uri("/api/bikes/{id}/retire", bikeId)
+                .header("X-Correlation-ID", correlationId)
+                .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(BikeCommandController.BikeResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        // Then: Response should confirm retirement
+        assertThat(retireResponse).isNotNull();
+        assertThat(retireResponse.bikeId()).isEqualTo(bikeId);
+        assertThat(retireResponse.message()).contains("retired");
+
+        // Then: Read model should show status as RETIRED
+        await()
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                    assertThat(readModel).isNotNull();
+                    assertThat(readModel.getStatus()).isEqualTo(BikeStatus.RETIRED);
+                });
+
+        // Verify event store has both events
+        List<DomainEvent> events = eventStore.getEventsForAggregate(bikeId);
+        assertThat(events).hasSize(2); // BikeRegisteredEvent + BikeRetiredEvent
+    }
+
+    @Test
+    @DisplayName("Retire non-existent bike returns 404")
+    void retireNonExistentBike() {
+        String nonExistentBikeId = UUID.randomUUID().toString();
+
+        webTestClient.delete()
+                .uri("/api/bikes/{id}/retire", nonExistentBikeId)
+                .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
+    @Test
+    @DisplayName("Full bike lifecycle: register → update location → maintenance → complete → retire")
+    void fullBikeLifecycle() {
+        // 1. Register bike
+        String registerRequest = """
+            {
+              "bikeType": "MOUNTAIN",
+              "latitude": 45.4215,
+              "longitude": -75.6972
+            }
+            """;
+
+        BikeCommandController.BikeResponse bike = webTestClient.post()
+                .uri("/api/bikes")
+                .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .bodyValue(registerRequest)
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody(BikeCommandController.BikeResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        Assertions.assertNotNull(bike);
+
+        String bikeId = bike.bikeId();
+
+        // 2. Update location
+        webTestClient.put()
+                .uri("/api/bikes/{id}/update-location?lat={lat}&lon={lon}", bikeId, 45.5017, -73.5673)
+                .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .exchange()
+                .expectStatus().isOk();
+
+        // 3. Mark for maintenance
+        webTestClient.put()
+                .uri("/api/bikes/{id}/maintenance", bikeId)
+                .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .exchange()
+                .expectStatus().isOk();
+
+        await()
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                    assertThat(readModel).isNotNull();
+                    assertThat(readModel.getStatus()).isEqualTo(BikeStatus.MAINTENANCE);
+                });
+
+        // 4. Complete maintenance
+        webTestClient.put()
+                .uri("/api/bikes/{id}/complete-maintenance", bikeId)
+                .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .exchange()
+                .expectStatus().isOk();
+
+        await()
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                    assertThat(readModel).isNotNull();
+                    assertThat(readModel.getStatus()).isEqualTo(BikeStatus.AVAILABLE);
+                });
+
+        // 5. Retire bike
+        webTestClient.delete()
+                .uri("/api/bikes/{id}/retire", bikeId)
+                .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
+                .exchange()
+                .expectStatus().isOk();
+
+        // Verify final state
+        await()
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> {
+                    BikeReadModel readModel = bikeReadRepository.findById(bikeId).orElse(null);
+                    assertThat(readModel).isNotNull();
+                    assertThat(readModel.getStatus()).isEqualTo(BikeStatus.RETIRED);
+                    assertThat(readModel.getLatitude()).isEqualTo(45.5017);
+                    assertThat(readModel.getLongitude()).isEqualTo(-73.5673);
+                });
+
+        // Verify all events in event store
+        List<DomainEvent> events = eventStore.getEventsForAggregate(bikeId);
+        assertThat(events).hasSize(5);
+        org.assertj.core.api.Assertions.assertThat(events.stream().map(DomainEvent::getEventType))
+                .containsExactly(
+                        BikeRegisteredEvent.class.getSimpleName(),
+                        BikeLocationUpdatedEvent.class.getSimpleName(),
+                        BikeMarkedForMaintenanceEvent.class.getSimpleName(),
+                        BikeMaintenanceCompletedEvent.class.getSimpleName(),
+                        BikeRetiredEvent.class.getSimpleName()
+                );
     }
 }
