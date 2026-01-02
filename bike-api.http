@@ -53,22 +53,22 @@ Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 ### 5. Update bike location (with different coordinates)
-PUT {{baseUrl}}/api/bikes/bike-002/location?lon=-74.0100&lat=40.7200
+PUT {{baseUrl}}/api/bikes/a313b154-2a58-4566-95b7-7286f1161935/update-location?lon=-74.0100&lat=40.7200
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 ### 6. Mark bike for maintenance
-PUT {{baseUrl}}/api/bikes/bike-2b6cb0f4-f18c-47c5-99f8-8706a3dcb44c/maintenance
+PUT {{baseUrl}}/api/bikes/a313b154-2a58-4566-95b7-7286f1161935/maintenance
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 ### 7. Complete bike maintenance
-PUT {{baseUrl}}/api/bikes/bike-2b6cb0f4-f18c-47c5-99f8-8706a3dcb44c/complete-maintenance
+PUT {{baseUrl}}/api/bikes/a313b154-2a58-4566-95b7-7286f1161935/complete-maintenance
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 ### 8. Retire a bike
-DELETE {{baseUrl}}/api/bikes/bike-003/retire
+DELETE {{baseUrl}}/api/bikes/a313b154-2a58-4566-95b7-7286f1161935/retire
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 

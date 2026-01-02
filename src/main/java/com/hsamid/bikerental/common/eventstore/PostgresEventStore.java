@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
+import com.hsamid.bikerental.common.domain.EventTypeRegistry;
 import com.hsamid.bikerental.common.domain.exception.ConcurrencyException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,7 +68,8 @@ public class PostgresEventStore implements EventStore<String> {
     private void saveEvent(String aggregateId, DomainEvent event, long version) {
         try {
             String eventPayload = extractDomainData(event);
-            String aggregateType = extractAggregateType(aggregateId);
+            String aggregateType = event.getAggregateType();
+            String eventType = EventTypeRegistry.getEventType(event);
 
             jdbcTemplate.update(
                     """
@@ -79,7 +81,7 @@ public class PostgresEventStore implements EventStore<String> {
                     event.getEventId(),
                     aggregateId,
                     aggregateType,
-                    event.getClass().getName(),
+                    eventType,
                     version,
                     eventPayload,
                     event.getOccurredOn(),
@@ -139,7 +141,6 @@ public class PostgresEventStore implements EventStore<String> {
             String correlationId = rs.getString("correlation_id");
             String causationId = rs.getString("causation_id");
 
-            // Inject correlationId and causationId into the event JSON
             JsonNode eventNode = objectMapper.readTree(eventData);
             if (eventNode instanceof ObjectNode objectNode) {
                 if (correlationId != null) {
@@ -150,21 +151,12 @@ public class PostgresEventStore implements EventStore<String> {
                 }
             }
 
-            // eventType now contains the full class name (e.g., com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent)
-            Class<?> eventClass = Class.forName(eventType);
-            return (DomainEvent) objectMapper.readValue(eventNode.toString(), eventClass);
+            Class<? extends DomainEvent> eventClass = EventTypeRegistry.getEventClass(eventType);
+            return objectMapper.readValue(eventNode.toString(), eventClass);
         } catch (Exception e) {
             log.error("Failed to deserialize event", e);
             throw new RuntimeException("Failed to deserialize event", e);
         }
-    }
-
-    private String extractAggregateType(String aggregateId) {
-        if (aggregateId.contains("-")) {
-            String prefix = aggregateId.substring(0, aggregateId.indexOf("-"));
-            return prefix.substring(0, 1).toUpperCase() + prefix.substring(1);
-        }
-        return "Unknown";
     }
 
     private String extractDomainData(DomainEvent event) throws JsonProcessingException {
@@ -181,5 +173,56 @@ public class PostgresEventStore implements EventStore<String> {
         }
 
         return objectMapper.writeValueAsString(node);
+    }
+
+    @Override
+    public List<DomainEvent> getEventsByGlobalSequence(long fromSequence, long toSequence) {
+        String sql = """
+                SELECT event_data, event_type, correlation_id, causation_id
+                FROM event_store
+                WHERE global_sequence >= ? AND global_sequence <= ?
+                ORDER BY global_sequence
+                """;
+
+        List<DomainEvent> events = jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> deserializeEvent(rs),
+                fromSequence,
+                toSequence
+        );
+
+        log.debug("Loaded {} events from global sequence {} to {}", events.size(), fromSequence, toSequence);
+        return events;
+    }
+
+    @Override
+    public long getLatestGlobalSequence() {
+        String sql = "SELECT MAX(global_sequence) FROM event_store";
+        return jdbcTemplate.query(
+                sql,
+                rs -> {
+                    if (!rs.next()) {
+                        return 0L;
+                    }
+                    long sequence = rs.getLong(1);
+                    return rs.wasNull() ? 0L : sequence;
+                }
+        );
+    }
+
+    @Override
+    public Long getGlobalSequenceByEventId(String eventId) {
+        String sql = "SELECT global_sequence FROM event_store WHERE event_id = ?::uuid";
+        return jdbcTemplate.query(
+                sql,
+                rs -> {
+                    if (!rs.next()) {
+                        return null;
+                    }
+                    long sequence = rs.getLong("global_sequence");
+                    return rs.wasNull() ? null : sequence;
+                },
+                eventId
+        );
     }
 }

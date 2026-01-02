@@ -19,7 +19,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -57,6 +60,16 @@ class EmailVerificationIntegrationTest {
     @ServiceConnection
     static MongoDBContainer mongodb = new MongoDBContainer("mongo:7.0")
             .withExposedPorts(27017);
+
+    @Container
+    static GenericContainer<?> mailhog = new GenericContainer<>("mailhog/mailhog:latest")
+            .withExposedPorts(1025); // SMTP port
+
+    @DynamicPropertySource
+    static void configureMailProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.mail.host", mailhog::getHost);
+        registry.add("spring.mail.port", mailhog::getFirstMappedPort);
+    }
 
     @Autowired
     private WebTestClient webTestClient;

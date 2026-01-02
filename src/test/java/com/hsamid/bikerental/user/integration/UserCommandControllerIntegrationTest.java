@@ -57,6 +57,11 @@ class UserCommandControllerIntegrationTest {
     static GenericContainer<?> redis = new GenericContainer<>("redis:7-alpine")
             .withExposedPorts(6379);
 
+    // ✅ MailHog container for SMTP testing (captures emails in tests)
+    @Container
+    static GenericContainer<?> mailhog = new GenericContainer<>("mailhog/mailhog:latest")
+            .withExposedPorts(1025); // SMTP port
+
     /**
      * Configure Spring to use Testcontainers.
      */
@@ -73,6 +78,10 @@ class UserCommandControllerIntegrationTest {
         // Redis
         registry.add("spring.data.redis.host", redis::getHost);
         registry.add("spring.data.redis.port", redis::getFirstMappedPort);
+
+        // MailHog SMTP (test mail server)
+        registry.add("spring.mail.host", mailhog::getHost);
+        registry.add("spring.mail.port", mailhog::getFirstMappedPort);
 
         // Idempotency configuration
         registry.add("idempotency.cache-type", () -> "redis");
@@ -104,16 +113,14 @@ class UserCommandControllerIntegrationTest {
     @DisplayName("Register user creates event and updates read model")
     void registerUserSuccessfully() {
         // Given: Valid user registration request
-        String userId = UUID.randomUUID().toString();
-        String requestBody = String.format("""
+        String requestBody = """
             {
-              "userId": "%s",
               "firstName": "John",
               "lastName": "Doe",
               "email": "john.doe@example.com",
               "password": "SecurePassword123"
             }
-            """, userId);
+            """;
 
         String correlationId = UUID.randomUUID().toString();
 
@@ -133,7 +140,8 @@ class UserCommandControllerIntegrationTest {
 
         // Then: Response should contain user ID
         assertThat(response).isNotNull();
-        assertThat(response.userId()).isEqualTo(userId);
+        String userId = response.userId();
+        assertThat(userId).isNotNull();
         assertThat(response.message()).contains("email has been sent");
 
         // Then: Event should be stored in event store
@@ -172,16 +180,14 @@ class UserCommandControllerIntegrationTest {
         };
 
         for (String[] user : users) {
-            String userId = UUID.randomUUID().toString();
             String requestBody = String.format("""
                 {
-                  "userId": "%s",
                   "firstName": "%s",
                   "lastName": "%s",
                   "email": "%s",
                   "password": "Password123"
                 }
-                """, userId, user[1], user[2], user[0]);
+                """, user[1], user[2], user[0]);
 
             UserCommandController.UserRegistrationResponse response = webTestClient.post()
                     .uri("/api/users")
@@ -194,7 +200,6 @@ class UserCommandControllerIntegrationTest {
                     .getResponseBody();
 
             assertThat(response).isNotNull();
-            assertThat(response.userId()).isEqualTo(userId);
         }
 
         // Then: All users should be in read model
@@ -215,19 +220,16 @@ class UserCommandControllerIntegrationTest {
     @DisplayName("Register user with idempotency key returns same user ID")
     void registerUserWithIdempotency() {
         String idempotencyKey = UUID.randomUUID().toString();
-        String userId = UUID.randomUUID().toString();
 
-        String requestBody = String.format("""
+        String requestBody = """
             {
-              "userId": "%s",
               "firstName": "Jane",
               "lastName": "Doe",
               "email": "jane.doe@example.com",
               "password": "SecurePassword123"
             }
-            """, userId);
+            """;
 
-        // First request
         UserCommandController.UserRegistrationResponse response1 = webTestClient.post()
                 .uri("/api/users")
                 .header("Idempotency-Key", idempotencyKey)
@@ -240,9 +242,7 @@ class UserCommandControllerIntegrationTest {
                 .getResponseBody();
 
         assertThat(response1).isNotNull();
-        assertThat(response1.userId()).isEqualTo(userId);
 
-        // Second request with SAME idempotency key (should return cached response)
         UserCommandController.UserRegistrationResponse response2 = webTestClient.post()
                 .uri("/api/users")
                 .header("Idempotency-Key", idempotencyKey)
@@ -255,37 +255,32 @@ class UserCommandControllerIntegrationTest {
                 .getResponseBody();
 
         assertThat(response2).isNotNull();
-        assertThat(response2.userId()).isEqualTo(userId);
 
-        // Verify same user ID (idempotency)
         assertThat(response1.userId()).isEqualTo(response2.userId());
 
-        // Verify only ONE user was created in read model
         await()
                 .atMost(Duration.ofSeconds(5))
                 .untilAsserted(() -> {
                     List<UserReadModel> allUsers = userReadRepository.findAll();
                     assertThat(allUsers).hasSize(1);
-                    assertThat(allUsers.getFirst().getUserId()).isEqualTo(userId);
+                    assertThat(allUsers.getFirst().getUserId()).isEqualTo(response1.userId());
                 });
 
-        List<DomainEvent> events = eventStore.getEventsForAggregate(userId);
+        List<DomainEvent> events = eventStore.getEventsForAggregate(response1.userId());
         assertThat(events).hasSize(2);
     }
 
     @Test
     @DisplayName("Register user with invalid idempotency key format returns 400")
     void registerUserWithInvalidIdempotencyKey() {
-        String userId = UUID.randomUUID().toString();
-        String requestBody = String.format("""
+        String requestBody = """
             {
-              "userId": "%s",
               "firstName": "John",
               "lastName": "Doe",
               "email": "john@example.com",
               "password": "Password123"
             }
-            """, userId);
+            """;
 
         webTestClient.post()
                 .uri("/api/users")
@@ -299,12 +294,11 @@ class UserCommandControllerIntegrationTest {
     }
 
     @Test
-    @DisplayName("Register user with blank userId returns 400")
-    void registerUserWithBlankUserId() {
+    @DisplayName("Register user with blank firstName returns 400")
+    void registerUserWithBlankFirstName() {
         String requestBody = """
             {
-              "userId": "",
-              "firstName": "John",
+              "firstName": "",
               "lastName": "Doe",
               "email": "john@example.com",
               "password": "Password123"
@@ -320,40 +314,16 @@ class UserCommandControllerIntegrationTest {
     }
 
     @Test
-    @DisplayName("Register user with blank firstName returns 400")
-    void registerUserWithBlankFirstName() {
-        String userId = UUID.randomUUID().toString();
-        String requestBody = String.format("""
-            {
-              "userId": "%s",
-              "firstName": "",
-              "lastName": "Doe",
-              "email": "john@example.com",
-              "password": "Password123"
-            }
-            """, userId);
-
-        webTestClient.post()
-                .uri("/api/users")
-                .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
-                .bodyValue(requestBody)
-                .exchange()
-                .expectStatus().isBadRequest();
-    }
-
-    @Test
     @DisplayName("Register user with blank email returns 400")
     void registerUserWithBlankEmail() {
-        String userId = UUID.randomUUID().toString();
-        String requestBody = String.format("""
+        String requestBody = """
             {
-              "userId": "%s",
               "firstName": "John",
               "lastName": "Doe",
               "email": "",
               "password": "Password123"
             }
-            """, userId);
+            """;
 
         webTestClient.post()
                 .uri("/api/users")
@@ -366,16 +336,14 @@ class UserCommandControllerIntegrationTest {
     @Test
     @DisplayName("Register user with short password returns 400")
     void registerUserWithShortPassword() {
-        String userId = UUID.randomUUID().toString();
-        String requestBody = String.format("""
+        String requestBody = """
             {
-              "userId": "%s",
               "firstName": "John",
               "lastName": "Doe",
               "email": "john@example.com",
               "password": "short"
             }
-            """, userId);
+            """;
 
         webTestClient.post()
                 .uri("/api/users")
@@ -388,16 +356,14 @@ class UserCommandControllerIntegrationTest {
     @Test
     @DisplayName("Register user without idempotency key works correctly")
     void registerUserWithoutIdempotencyKey() {
-        String userId = UUID.randomUUID().toString();
-        String requestBody = String.format("""
+        String requestBody = """
             {
-              "userId": "%s",
               "firstName": "Michael",
               "lastName": "Brown",
               "email": "michael.brown@example.com",
               "password": "StrongPassword456"
             }
-            """, userId);
+            """;
 
         UserCommandController.UserRegistrationResponse response = webTestClient.post()
                 .uri("/api/users")
@@ -410,13 +376,13 @@ class UserCommandControllerIntegrationTest {
                 .getResponseBody();
 
         assertThat(response).isNotNull();
-        assertThat(response.userId()).isEqualTo(userId);
+        assertThat(response.userId()).isNotNull();
 
         // Verify read model
         await()
                 .atMost(Duration.ofSeconds(5))
                 .untilAsserted(() -> {
-                    UserReadModel readModel = userReadRepository.findByUserId(userId).orElse(null);
+                    UserReadModel readModel = userReadRepository.findByUserId(response.userId()).orElse(null);
                     assertThat(readModel).isNotNull();
                     assertThat(readModel.getFirstName()).isEqualTo("Michael");
                     assertThat(readModel.getLastName()).isEqualTo("Brown");
@@ -427,17 +393,15 @@ class UserCommandControllerIntegrationTest {
     @DisplayName("Register user with correlation ID includes it in events")
     void registerUserWithCorrelationId() {
         String correlationId = "test-correlation-" + UUID.randomUUID();
-        String userId = UUID.randomUUID().toString();
 
-        String requestBody = String.format("""
+        String requestBody = """
             {
-              "userId": "%s",
               "firstName": "Sarah",
               "lastName": "Connor",
               "email": "sarah.connor@example.com",
               "password": "TerminatorT800"
             }
-            """, userId);
+            """;
 
         UserCommandController.UserRegistrationResponse response = webTestClient.post()
                 .uri("/api/users")
@@ -451,60 +415,13 @@ class UserCommandControllerIntegrationTest {
                 .getResponseBody();
 
         assertThat(response).isNotNull();
+        assertThat(response.userId()).isNotNull();
 
-        List<DomainEvent> events = eventStore.getEventsForAggregate(userId);
+        List<DomainEvent> events = eventStore.getEventsForAggregate(response.userId());
         assertThat(events).isNotEmpty();
 
         UserRegisteredEvent event = (UserRegisteredEvent) events.getFirst();
         assertThat(event.getCorrelationId()).isEqualTo(correlationId);
     }
 
-    @Test
-    @DisplayName("Register user with duplicate userId throws business exception")
-    void registerUserWithDuplicateUserId() {
-        String userId = UUID.randomUUID().toString();
-
-        // First registration
-        String requestBody1 = String.format("""
-            {
-              "userId": "%s",
-              "firstName": "John",
-              "lastName": "Doe",
-              "email": "john@example.com",
-              "password": "Password123"
-            }
-            """, userId);
-
-        webTestClient.post()
-                .uri("/api/users")
-                .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
-                .bodyValue(requestBody1)
-                .exchange()
-                .expectStatus().isCreated();
-
-        // Wait for event to be processed
-        await()
-                .atMost(Duration.ofSeconds(5))
-                .untilAsserted(() -> assertThat(userReadRepository.findByUserId(userId)).isPresent());
-
-        // Second registration with SAME userId (should fail)
-        String requestBody2 = String.format("""
-            {
-              "userId": "%s",
-              "firstName": "Jane",
-              "lastName": "Smith",
-              "email": "jane@example.com",
-              "password": "Password456"
-            }
-            """, userId);
-
-        webTestClient.post()
-                .uri("/api/users")
-                .contentType(MediaType.parseMediaType(MEDIA_TYPE_V1))
-                .bodyValue(requestBody2)
-                .exchange()
-                .expectStatus().isEqualTo(422) // Unprocessable Entity (Business Exception)
-                .expectBody()
-                .jsonPath("$.title").exists();
-    }
 }

@@ -9,6 +9,7 @@ import com.hsamid.bikerental.user.command.domain.commands.*;
 import com.hsamid.bikerental.user.command.domain.exception.*;
 import com.hsamid.bikerental.user.command.infrastructure.security.PasswordContext;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -18,7 +19,7 @@ import java.util.List;
 public class UserCommandHandler extends CommandHandler<String> {
 
 
-    public UserCommandHandler(EventStore<String> eventStore, EventBus eventBus) {
+    public UserCommandHandler(EventStore<String> eventStore, @Qualifier("userEventBus") EventBus eventBus) {
         super(eventStore, eventBus);
     }
 
@@ -81,6 +82,23 @@ public class UserCommandHandler extends CommandHandler<String> {
         persistAndPublishEvents(cmd.userId(), user, user.getVersion());
 
         log.info("Successfully generated new verification token for user: {}", cmd.userId());
+    }
+
+    /**
+     * Handle generate verification token command.
+     * This is typically called by UserRegistrationSaga after UserRegisteredEvent.
+     * Creates proper causation chain: UserRegisteredEvent → GenerateVerificationTokenCommand → VerificationTokenGeneratedEvent
+     */
+    public void handleGenerateVerificationTokenCommand(GenerateVerificationTokenCommand cmd) {
+        log.info("Handling GenerateVerificationTokenCommand for user: {}", cmd.userId());
+
+        User user = loadUserFromHistory(cmd.userId());
+
+        user.generateVerificationToken();
+
+        persistAndPublishEvents(cmd.userId(), user, user.getVersion());
+
+        log.info("Successfully generated verification token for user: {}", cmd.userId());
     }
 
     private User loadUserFromHistory(String userId) {

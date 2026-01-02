@@ -22,17 +22,6 @@ public sealed abstract class UserEvent extends DomainEvent
     }
 
     /**
-     * Constructor for creating new events with explicit correlation/causation IDs.
-     *
-     * @param aggregateId   the user ID
-     * @param correlationId the correlation ID
-     * @param causationId   the causation ID
-     */
-    protected UserEvent(String aggregateId, String correlationId, String causationId) {
-        super(aggregateId, correlationId, causationId);
-    }
-
-    /**
      * Constructor for Jackson deserialization from event store.
      *
      * @param eventId       the unique event ID
@@ -45,5 +34,15 @@ public sealed abstract class UserEvent extends DomainEvent
     protected UserEvent(String eventId, String aggregateId, LocalDateTime occurredOn, int eventVersion,
                         String correlationId, String causationId) {
         super(eventId, aggregateId, occurredOn, eventVersion, correlationId, causationId);
+    }
+
+    /**
+     * Returns the aggregate type for all user events.
+     *
+     * @return "User"
+     */
+    @Override
+    public String getAggregateType() {
+        return "User";
     }
 }

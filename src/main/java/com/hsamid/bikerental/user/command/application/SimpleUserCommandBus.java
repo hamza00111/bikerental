@@ -44,6 +44,7 @@ public class SimpleUserCommandBus implements CommandBus {
     private void dispatchUserCommand(UserCommand command) {
         switch (command) {
             case RegisterUserCommand cmd -> userCommandHandler.handleRegisterUserCommand(cmd);
+            case GenerateVerificationTokenCommand cmd -> userCommandHandler.handleGenerateVerificationTokenCommand(cmd);
             case VerifyEmailCommand cmd -> userCommandHandler.handleVerifyEmailCommand(cmd);
             case ResendVerificationEmailCommand cmd -> userCommandHandler.handleResendVerificationEmailCommand(cmd);
         }

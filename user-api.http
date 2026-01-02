@@ -16,7 +16,6 @@ Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{correlationId}}
 
 {
-  "userId": "user-79b8a473-ff78-484a-a81a-3e9573b932f6",
   "firstName": "John",
   "lastName": "Doe",
   "email": "john.doe@example.com",
@@ -44,7 +43,6 @@ Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 {
-  "userId": "user-003",
   "firstName": "Alice",
   "lastName": "Johnson",
   "email": "alice.johnson@example.com",
@@ -56,7 +54,7 @@ X-Correlation-ID: {{$uuid}}
 ###############################################
 
 ### 4. Get user by ID
-GET {{baseUrl}}/api/users/user-dbac0438-ec56-4634-827c-f6a465a9206b
+GET {{baseUrl}}/api/users/9566b57a-1e03-4366-b141-2afc7caf70ac
 Accept: {{mediaTypeV1}}
 
 ### 5. Get another user by ID

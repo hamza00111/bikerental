@@ -36,7 +36,7 @@ public interface CommandBus {
         EventContext.setCorrelationId(correlationId);
 
         String causationId = command.getCausationId();
-        EventContext.setCausationId(causationId);  // null is okay
+        EventContext.setCausationId(causationId);
 
         log.info("Dispatching command: {} [correlationId={}, causationId={}]",
                 command.getClass().getSimpleName(),

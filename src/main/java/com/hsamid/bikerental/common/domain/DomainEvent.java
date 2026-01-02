@@ -36,38 +36,6 @@ public abstract class DomainEvent {
     }
 
     /**
-     * Constructor for creating new events with specific version (business logic).
-     * Automatically extracts correlationId and causationId from EventContext.
-     *
-     * @param aggregateId  the aggregate ID this event relates to
-     * @param eventVersion the event version number
-     */
-    protected DomainEvent(String aggregateId, int eventVersion) {
-        this.eventId = UUID.randomUUID().toString();
-        this.aggregateId = aggregateId;
-        this.occurredOn = LocalDateTime.now();
-        this.eventVersion = eventVersion;
-        this.correlationId = EventContext.getCorrelationId();
-        this.causationId = EventContext.getCausationId();
-    }
-
-    /**
-     * Constructor for creating new events with explicit correlation/causation IDs.
-     *
-     * @param aggregateId   the aggregate ID this event relates to
-     * @param correlationId the correlation ID
-     * @param causationId   the causation ID
-     */
-    protected DomainEvent(String aggregateId, String correlationId, String causationId) {
-        this.eventId = UUID.randomUUID().toString();
-        this.aggregateId = aggregateId;
-        this.occurredOn = LocalDateTime.now();
-        this.eventVersion = 1;
-        this.correlationId = correlationId;
-        this.causationId = causationId;
-    }
-
-    /**
      * Constructor for Jackson deserialization from event store.
      *
      * @param eventId       the unique event ID
@@ -94,12 +62,21 @@ public abstract class DomainEvent {
     }
 
     /**
-     * Get the simple class name of this event.
-     * Used for logging and debugging.
+     * Get the logical event type name for this event.
+     * Uses EventTypeRegistry to return a logical name (e.g., "bike.registered.v1")
+     * instead of the Java class name, allowing package refactoring without breaking event history.
      *
-     * @return the event type (e.g., "BikeRegisteredEvent")
+     * @return the logical event type (e.g., "bike.registered.v1")
      */
     public String getEventType() {
-        return this.getClass().getSimpleName();
+        return EventTypeRegistry.getEventType(this);
     }
+
+    /**
+     * Get the aggregate type this event belongs to.
+     * Used for categorizing events in the event store.
+     *
+     * @return the aggregate type (e.g., "Bike", "User")
+     */
+    public abstract String getAggregateType();
 }

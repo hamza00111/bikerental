@@ -36,15 +36,14 @@ public class Bike extends AggregateRoot {
      * Static factory method for registering a NEW bike.
      * This is the entry point for creating bikes through business logic.
      * Generates a BikeRegisteredEvent.
+     * Correlation and causation IDs are extracted from EventContext.
      *
      * @param bikeId   Unique identifier for the bike
      * @param bikeType Type of bike (MOUNTAIN, CITY, etc.)
      * @param location Initial GPS location
-     * @param correlationId Correlation ID from the command
-     * @param causationId Causation ID from the command
      * @return New Bike aggregate with BikeRegisteredEvent applied
      */
-    public static Bike register(String bikeId, BikeType bikeType, Location location, String correlationId, String causationId) {
+    public static Bike register(String bikeId, BikeType bikeType, Location location) {
         if (bikeId == null) {
             throw new IllegalArgumentException("Bike ID cannot be null");
         }
@@ -59,7 +58,7 @@ public class Bike extends AggregateRoot {
         }
 
         Bike bike = new Bike(bikeId);
-        bike.applyEvent(new BikeRegisteredEvent(bikeId, bikeType, location, correlationId, causationId));
+        bike.applyEvent(new BikeRegisteredEvent(bikeId, bikeType, location));
         return bike;
     }
 

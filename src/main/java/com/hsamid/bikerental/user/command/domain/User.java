@@ -52,9 +52,6 @@ public class User extends AggregateRoot {
         User user = new User(userId);
         user.applyEvent(new UserRegisteredEvent(userId, firstName, lastName, email, UserStatus.NOT_VERIFIED));
 
-        VerificationToken token = VerificationToken.generate();
-        user.applyEvent(new VerificationTokenGeneratedEvent(userId, token.token(), token.expiresAt()));
-
         return user;
     }
 
@@ -69,6 +66,22 @@ public class User extends AggregateRoot {
         User user = new User(userId);
         user.loadFromHistory(history);
         return user;
+    }
+
+    /**
+     * Generate a verification token for the user.
+     * This is called as part of the registration saga after UserRegisteredEvent.
+     * Business rules:
+     * - User must not already be verified
+     * - Token is generated with expiration
+     */
+    public void generateVerificationToken() {
+        if (status == UserStatus.VERIFIED) {
+            throw new InvalidUserStateException("User " + userId + " is already verified");
+        }
+
+        VerificationToken token = VerificationToken.generate();
+        applyEvent(new VerificationTokenGeneratedEvent(userId, token.token(), token.expiresAt()));
     }
 
     /**

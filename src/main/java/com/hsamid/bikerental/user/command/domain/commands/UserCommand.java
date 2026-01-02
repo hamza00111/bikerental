@@ -5,6 +5,7 @@ import com.hsamid.bikerental.common.domain.Command;
 public sealed interface UserCommand extends Command
     permits
         RegisterUserCommand,
+        GenerateVerificationTokenCommand,
         VerifyEmailCommand,
         ResendVerificationEmailCommand {
 

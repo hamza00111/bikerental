@@ -46,7 +46,6 @@ public abstract class AggregateRoot {
         if (isNew) {
             uncommittedEvents.add(event);
         } else {
-            // When replaying history, increment version
             version++;
         }
     }

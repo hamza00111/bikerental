@@ -35,8 +35,8 @@ public class UserProjection implements EventHandler<UserEvent> {
         log.info("Projecting UserRegisteredEvent for user: {}", event.getUserId());
 
         UserReadModel readModel = UserReadModel.builder()
-                .id(event.getUserId())  // MongoDB's _id field
-                .userId(event.getUserId())  // Regular field for queries
+                .id(event.getUserId())
+                .userId(event.getUserId())
                 .firstName(event.getFirstName())
                 .lastName(event.getLastName())
                 .email(event.getEmail())
