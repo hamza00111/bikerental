@@ -935,13 +935,13 @@ class BikeCommandControllerIntegrationTest {
         // Verify all events in event store
         List<DomainEvent> events = eventStore.getEventsForAggregate(bikeId);
         assertThat(events).hasSize(5);
-        org.assertj.core.api.Assertions.assertThat(events.stream().map(DomainEvent::getEventType))
+        org.assertj.core.api.Assertions.assertThat(events.stream().map(e -> e.getClass().getSimpleName()))
                 .containsExactly(
-                        "bike.registered.v1",
-                        "bike.location_updated.v1",
-                        "bike.marked_for_maintenance.v1",
-                        "bike.maintenance_completed.v1",
-                        "bike.retired.v1"
+                        "BikeRegisteredEvent",
+                        "BikeLocationUpdatedEvent",
+                        "BikeMarkedForMaintenanceEvent",
+                        "BikeMaintenanceCompletedEvent",
+                        "BikeRetiredEvent"
                 );
     }
 }

@@ -1,9 +1,5 @@
 package com.hsamid.bikerental.common.eventstore;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.domain.EventTypeRegistry;
@@ -19,18 +15,22 @@ import java.util.List;
 
 /**
  * PostgreSQL implementation of EventStore.
- * Uses JSONB for flexible event storage and proper indexing for fast queries.
  */
 @Repository
 public class PostgresEventStore implements EventStore<String> {
     private static final Logger log = LoggerFactory.getLogger(PostgresEventStore.class);
 
     private final JdbcTemplate jdbcTemplate;
-    private final ObjectMapper objectMapper;
+    private final EventSerializer eventSerializer;
+    private final EventTypeRegistry eventTypeRegistry;
 
-    public PostgresEventStore(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+    public PostgresEventStore(
+            JdbcTemplate jdbcTemplate,
+            EventSerializer eventSerializer,
+            EventTypeRegistry eventTypeRegistry) {
         this.jdbcTemplate = jdbcTemplate;
-        this.objectMapper = objectMapper;
+        this.eventSerializer = eventSerializer;
+        this.eventTypeRegistry = eventTypeRegistry;
     }
 
     @Override
@@ -67,9 +67,9 @@ public class PostgresEventStore implements EventStore<String> {
 
     private void saveEvent(String aggregateId, DomainEvent event, long version) {
         try {
-            String eventPayload = extractDomainData(event);
+            String eventPayload = eventSerializer.serializeEventPayload(event);
             String aggregateType = event.getAggregateType();
-            String eventType = EventTypeRegistry.getEventType(event);
+            String eventType = eventTypeRegistry.getEventType(event);
 
             jdbcTemplate.update(
                     """
@@ -102,7 +102,8 @@ public class PostgresEventStore implements EventStore<String> {
     @Override
     public List<DomainEvent> getEventsForAggregate(String aggregateId, long fromVersion) {
         String sql = """
-                SELECT event_data, event_type, correlation_id, causation_id
+                SELECT event_id, aggregate_id, event_data, event_type,
+                       timestamp, event_version, correlation_id, causation_id
                 FROM event_store
                 WHERE aggregate_id = ? AND event_version >= ?
                 ORDER BY event_version
@@ -136,49 +137,36 @@ public class PostgresEventStore implements EventStore<String> {
 
     private DomainEvent deserializeEvent(ResultSet rs) {
         try {
-            String eventData = rs.getString("event_data");
+            String eventPayload = rs.getString("event_data");
             String eventType = rs.getString("event_type");
+            String eventId = rs.getString("event_id");
+            String aggregateId = rs.getString("aggregate_id");
+            java.time.LocalDateTime occurredOn = rs.getTimestamp("timestamp").toLocalDateTime();
+            int eventVersion = rs.getInt("event_version");
             String correlationId = rs.getString("correlation_id");
             String causationId = rs.getString("causation_id");
 
-            JsonNode eventNode = objectMapper.readTree(eventData);
-            if (eventNode instanceof ObjectNode objectNode) {
-                if (correlationId != null) {
-                    objectNode.put("correlationId", correlationId);
-                }
-                if (causationId != null) {
-                    objectNode.put("causationId", causationId);
-                }
-            }
-
-            Class<? extends DomainEvent> eventClass = EventTypeRegistry.getEventClass(eventType);
-            return objectMapper.readValue(eventNode.toString(), eventClass);
+            return eventSerializer.deserializeEvent(
+                    eventPayload,
+                    eventType,
+                    eventId,
+                    aggregateId,
+                    occurredOn,
+                    eventVersion,
+                    correlationId,
+                    causationId
+            );
         } catch (Exception e) {
             log.error("Failed to deserialize event", e);
             throw new RuntimeException("Failed to deserialize event", e);
         }
     }
 
-    private String extractDomainData(DomainEvent event) throws JsonProcessingException {
-        JsonNode node = objectMapper.valueToTree(event);
-
-        if (node instanceof ObjectNode objectNode) {
-            objectNode.remove("eventId");
-            objectNode.remove("aggregateId");
-            objectNode.remove("occurredOn");
-            objectNode.remove("eventVersion");
-            objectNode.remove("correlationId");
-            objectNode.remove("causationId");
-            objectNode.remove("eventType");
-        }
-
-        return objectMapper.writeValueAsString(node);
-    }
-
     @Override
     public List<DomainEvent> getEventsByGlobalSequence(long fromSequence, long toSequence) {
         String sql = """
-                SELECT event_data, event_type, correlation_id, causation_id
+                SELECT event_id, aggregate_id, event_data, event_type,
+                       timestamp, event_version, correlation_id, causation_id
                 FROM event_store
                 WHERE global_sequence >= ? AND global_sequence <= ?
                 ORDER BY global_sequence

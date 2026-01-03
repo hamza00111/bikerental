@@ -85,14 +85,97 @@
         "doc": "Email address of the user"
       },
       {
-        "name": "password",
-        "type": "string",
-        "doc": "Password of the user"
-      },
-      {
         "name": "status",
         "type": "com.hsamid.bikerental.avro.UserStatus",
         "doc": "Current status of the user"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "VerificationTokenGeneratedEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that a verification token has been generated for a user",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "userId",
+        "type": "string",
+        "doc": "Unique identifier for the user"
+      },
+      {
+        "name": "token",
+        "type": "string",
+        "doc": "The verification token"
+      },
+      {
+        "name": "expiresAt",
+        "type": {
+          "type": "long",
+          "logicalType": "timestamp-millis"
+        },
+        "doc": "When the token expires (epoch millis)"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "UserEmailVerifiedEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that a user has successfully verified their email",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "userId",
+        "type": "string",
+        "doc": "Unique identifier for the user"
+      },
+      {
+        "name": "verifiedAt",
+        "type": {
+          "type": "long",
+          "logicalType": "timestamp-millis"
+        },
+        "doc": "When the email was verified (epoch millis)"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "VerificationEmailSentEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that a verification email has been sent to a user",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "userId",
+        "type": "string",
+        "doc": "Unique identifier for the user"
+      },
+      {
+        "name": "email",
+        "type": "string",
+        "doc": "Email address where verification was sent"
+      },
+      {
+        "name": "sentAt",
+        "type": {
+          "type": "long",
+          "logicalType": "timestamp-millis"
+        },
+        "doc": "When the email was sent (epoch millis)"
       }
     ]
   }

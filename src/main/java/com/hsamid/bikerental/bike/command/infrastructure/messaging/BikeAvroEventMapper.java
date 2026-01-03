@@ -23,6 +23,12 @@ import java.time.ZoneId;
 @Component
 public class BikeAvroEventMapper {
 
+    private final com.hsamid.bikerental.common.domain.EventTypeRegistry eventTypeRegistry;
+
+    public BikeAvroEventMapper(com.hsamid.bikerental.common.domain.EventTypeRegistry eventTypeRegistry) {
+        this.eventTypeRegistry = eventTypeRegistry;
+    }
+
     /**
      * Convert a domain event to its Avro representation.
      * Uses exhaustive pattern matching on sealed types for compile-time safety.
@@ -119,7 +125,7 @@ public class BikeAvroEventMapper {
                 .setEventVersion(event.getEventVersion())
                 .setCorrelationId(event.getCorrelationId())
                 .setCausationId(event.getCausationId())
-                .setEventType(event.getEventType())
+                .setEventType(eventTypeRegistry.getEventType(event))
                 .build();
     }
 

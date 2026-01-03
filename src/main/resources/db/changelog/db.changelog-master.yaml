@@ -7,4 +7,5 @@ databaseChangeLog:
       file: db/changelog/migrations/003-create-snapshots-table.yaml
   - include:
       file: db/changelog/migrations/004-add-global-sequence.yaml
-  # Note: Read models are now stored in MongoDB, not PostgreSQL
+  - include:
+      file: db/changelog/migrations/005-add-unique-emails.yaml

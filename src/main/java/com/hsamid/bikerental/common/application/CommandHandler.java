@@ -27,7 +27,7 @@ public abstract class CommandHandler<T> {
         log.info("Saved events of aggregate {} to event store", aggregateId);
 
         events.forEach(event -> {
-            log.debug("Publishing event: {}", event.getEventType());
+            log.debug("Publishing event: {}", event.getClass().getSimpleName());
             eventBus.publish(event);
         });
         log.info("Published all events of aggregate {}", aggregateId);

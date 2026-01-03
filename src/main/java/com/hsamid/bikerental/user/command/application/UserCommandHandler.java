@@ -7,6 +7,7 @@ import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.user.command.domain.User;
 import com.hsamid.bikerental.user.command.domain.commands.*;
 import com.hsamid.bikerental.user.command.domain.exception.*;
+import com.hsamid.bikerental.user.command.domain.repository.UniqueEmailRepository;
 import com.hsamid.bikerental.user.command.infrastructure.security.PasswordContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -18,9 +19,13 @@ import java.util.List;
 @Slf4j
 public class UserCommandHandler extends CommandHandler<String> {
 
+    private final UniqueEmailRepository uniqueEmailRepository;
 
-    public UserCommandHandler(EventStore<String> eventStore, @Qualifier("userEventBus") EventBus eventBus) {
+    public UserCommandHandler(EventStore<String> eventStore,
+                              @Qualifier("userEventBus") EventBus eventBus,
+                              UniqueEmailRepository uniqueEmailRepository) {
         super(eventStore, eventBus);
+        this.uniqueEmailRepository = uniqueEmailRepository;
     }
 
     public void handleRegisterUserCommand(RegisterUserCommand cmd) {
@@ -28,6 +33,10 @@ public class UserCommandHandler extends CommandHandler<String> {
         List<DomainEvent> existingEvents = eventStore.getEventsForAggregate(cmd.userId());
         if (!existingEvents.isEmpty()) {
             throw new UserAlreadyExistsException(cmd.userId());
+        }
+
+        if (uniqueEmailRepository.existsByEmail(cmd.email())) {
+            throw new UserAlreadyExistsException(cmd.email());
         }
 
         try {

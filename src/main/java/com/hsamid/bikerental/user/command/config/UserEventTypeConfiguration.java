@@ -23,21 +23,27 @@ public class UserEventTypeConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(UserEventTypeConfiguration.class);
 
+    private final EventTypeRegistry eventTypeRegistry;
+
+    public UserEventTypeConfiguration(EventTypeRegistry eventTypeRegistry) {
+        this.eventTypeRegistry = eventTypeRegistry;
+    }
+
     @PostConstruct
     public void registerUserEvents() {
         log.info("Registering user event types...");
 
         // Register logical event type mappings
-        EventTypeRegistry.register("user.registered.v1", UserRegisteredEvent.class);
-        EventTypeRegistry.register("user.verification_token_generated.v1", VerificationTokenGeneratedEvent.class);
-        EventTypeRegistry.register("user.verification_email_sent.v1", VerificationEmailSentEvent.class);
-        EventTypeRegistry.register("user.email_verified.v1", UserEmailVerifiedEvent.class);
+        eventTypeRegistry.register("user.registered.v1", UserRegisteredEvent.class);
+        eventTypeRegistry.register("user.verification_token_generated.v1", VerificationTokenGeneratedEvent.class);
+        eventTypeRegistry.register("user.verification_email_sent.v1", VerificationEmailSentEvent.class);
+        eventTypeRegistry.register("user.email_verified.v1", UserEmailVerifiedEvent.class);
 
         // Register legacy FQCN mappings for backward compatibility with existing events
-        EventTypeRegistry.registerLegacy("com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent", UserRegisteredEvent.class);
-        EventTypeRegistry.registerLegacy("com.hsamid.bikerental.user.command.domain.events.VerificationTokenGeneratedEvent", VerificationTokenGeneratedEvent.class);
-        EventTypeRegistry.registerLegacy("com.hsamid.bikerental.user.command.domain.events.VerificationEmailSentEvent", VerificationEmailSentEvent.class);
-        EventTypeRegistry.registerLegacy("com.hsamid.bikerental.user.command.domain.events.UserEmailVerifiedEvent", UserEmailVerifiedEvent.class);
+        eventTypeRegistry.registerLegacy("com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent", UserRegisteredEvent.class);
+        eventTypeRegistry.registerLegacy("com.hsamid.bikerental.user.command.domain.events.VerificationTokenGeneratedEvent", VerificationTokenGeneratedEvent.class);
+        eventTypeRegistry.registerLegacy("com.hsamid.bikerental.user.command.domain.events.VerificationEmailSentEvent", VerificationEmailSentEvent.class);
+        eventTypeRegistry.registerLegacy("com.hsamid.bikerental.user.command.domain.events.UserEmailVerifiedEvent", UserEmailVerifiedEvent.class);
 
         log.info("User event types registered successfully");
     }

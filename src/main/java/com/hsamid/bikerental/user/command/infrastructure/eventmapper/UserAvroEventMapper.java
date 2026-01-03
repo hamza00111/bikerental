@@ -25,6 +25,12 @@ import java.time.ZoneId;
 @Component
 public class UserAvroEventMapper {
 
+    private final com.hsamid.bikerental.common.domain.EventTypeRegistry eventTypeRegistry;
+
+    public UserAvroEventMapper(com.hsamid.bikerental.common.domain.EventTypeRegistry eventTypeRegistry) {
+        this.eventTypeRegistry = eventTypeRegistry;
+    }
+
     /**
      * Convert a domain event to its Avro representation.
      * Uses exhaustive pattern matching on sealed types for compile-time safety.
@@ -59,6 +65,47 @@ public class UserAvroEventMapper {
     }
 
     /**
+     * Convert VerificationTokenGeneratedEvent to Avro.
+     */
+    private com.hsamid.bikerental.avro.events.VerificationTokenGeneratedEvent toAvro(
+            VerificationTokenGeneratedEvent domain) {
+
+        return com.hsamid.bikerental.avro.events.VerificationTokenGeneratedEvent.newBuilder()
+                .setMetadata(createMetadata(domain))
+                .setUserId(domain.getUserId())
+                .setToken(domain.getToken())
+                .setExpiresAt(toInstant(domain.getExpiresAt()))
+                .build();
+    }
+
+    /**
+     * Convert UserEmailVerifiedEvent to Avro.
+     */
+    private com.hsamid.bikerental.avro.events.UserEmailVerifiedEvent toAvro(
+            UserEmailVerifiedEvent domain) {
+
+        return com.hsamid.bikerental.avro.events.UserEmailVerifiedEvent.newBuilder()
+                .setMetadata(createMetadata(domain))
+                .setUserId(domain.getUserId())
+                .setVerifiedAt(toInstant(domain.getVerifiedAt()))
+                .build();
+    }
+
+    /**
+     * Convert VerificationEmailSentEvent to Avro.
+     */
+    private com.hsamid.bikerental.avro.events.VerificationEmailSentEvent toAvro(
+            VerificationEmailSentEvent domain) {
+
+        return com.hsamid.bikerental.avro.events.VerificationEmailSentEvent.newBuilder()
+                .setMetadata(createMetadata(domain))
+                .setUserId(domain.getUserId())
+                .setEmail(domain.getEmail())
+                .setSentAt(toInstant(domain.getSentAt()))
+                .build();
+    }
+
+    /**
      * Create Avro EventMetadata from domain event.
      * Includes correlationId and causationId for event chain tracking.
      */
@@ -70,7 +117,7 @@ public class UserAvroEventMapper {
                 .setEventVersion(event.getEventVersion())
                 .setCorrelationId(event.getCorrelationId())
                 .setCausationId(event.getCausationId())
-                .setEventType(event.getEventType())
+                .setEventType(eventTypeRegistry.getEventType(event))
                 .build();
     }
 
@@ -105,6 +152,9 @@ public class UserAvroEventMapper {
     public DomainEvent toDomain(SpecificRecord avroEvent) {
         return switch (avroEvent) {
             case com.hsamid.bikerental.avro.events.UserRegisteredEvent e -> toDomain(e);
+            case com.hsamid.bikerental.avro.events.VerificationTokenGeneratedEvent e -> toDomain(e);
+            case com.hsamid.bikerental.avro.events.UserEmailVerifiedEvent e -> toDomain(e);
+            case com.hsamid.bikerental.avro.events.VerificationEmailSentEvent e -> toDomain(e);
             default -> throw new IllegalArgumentException(
                     "Unknown Avro event type: " + avroEvent.getClass().getName()
             );
@@ -126,6 +176,65 @@ public class UserAvroEventMapper {
                 avro.getLastName(),
                 avro.getEmail(),
                 mapUserStatusToDomain(avro.getStatus()),
+                toLocalDateTime(metadata.getOccurredOn()),
+                metadata.getEventVersion(),
+                metadata.getCorrelationId(),
+                metadata.getCausationId() != null ? metadata.getCausationId() : null
+        );
+    }
+
+    /**
+     * Convert Avro VerificationTokenGeneratedEvent to domain.
+     */
+    private VerificationTokenGeneratedEvent toDomain(
+            com.hsamid.bikerental.avro.events.VerificationTokenGeneratedEvent avro) {
+
+        EventMetadata metadata = avro.getMetadata();
+
+        return new VerificationTokenGeneratedEvent(
+                metadata.getEventId(),
+                avro.getUserId(),
+                avro.getToken(),
+                toLocalDateTime(avro.getExpiresAt()),
+                toLocalDateTime(metadata.getOccurredOn()),
+                metadata.getEventVersion(),
+                metadata.getCorrelationId(),
+                metadata.getCausationId() != null ? metadata.getCausationId() : null
+        );
+    }
+
+    /**
+     * Convert Avro UserEmailVerifiedEvent to domain.
+     */
+    private UserEmailVerifiedEvent toDomain(
+            com.hsamid.bikerental.avro.events.UserEmailVerifiedEvent avro) {
+
+        EventMetadata metadata = avro.getMetadata();
+
+        return new UserEmailVerifiedEvent(
+                metadata.getEventId(),
+                avro.getUserId(),
+                toLocalDateTime(avro.getVerifiedAt()),
+                toLocalDateTime(metadata.getOccurredOn()),
+                metadata.getEventVersion(),
+                metadata.getCorrelationId(),
+                metadata.getCausationId() != null ? metadata.getCausationId() : null
+        );
+    }
+
+    /**
+     * Convert Avro VerificationEmailSentEvent to domain.
+     */
+    private VerificationEmailSentEvent toDomain(
+            com.hsamid.bikerental.avro.events.VerificationEmailSentEvent avro) {
+
+        EventMetadata metadata = avro.getMetadata();
+
+        return new VerificationEmailSentEvent(
+                metadata.getEventId(),
+                avro.getUserId(),
+                avro.getEmail(),
+                toLocalDateTime(avro.getSentAt()),
                 toLocalDateTime(metadata.getOccurredOn()),
                 metadata.getEventVersion(),
                 metadata.getCorrelationId(),

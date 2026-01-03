@@ -1,0 +1,35 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-add-unique-emails
+      author: bikerental-system
+      comment: Add table containing emails
+      changes:
+        - createTable:
+            tableName: user_emails
+            columns:
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reserved_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+
+        - addUniqueConstraint:
+            tableName: user_emails
+            columnNames: email
+            constraintName: uk_user_email
+
+      rollback:
+        - dropTable:
+            tableName: user_emails
+

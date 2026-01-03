@@ -36,15 +36,18 @@ public class UserDLQController {
     private final MongoTemplate mongoTemplate;
     private final EventBus userEventBus;
     private final ObjectMapper objectMapper;
+    private final com.hsamid.bikerental.common.domain.EventTypeRegistry eventTypeRegistry;
 
     public UserDLQController(UserFailedProjectionRepository dlqRepository,
                             MongoTemplate mongoTemplate,
                             @Qualifier("userEventBus") EventBus userEventBus,
-                            ObjectMapper objectMapper) {
+                            ObjectMapper objectMapper,
+                            com.hsamid.bikerental.common.domain.EventTypeRegistry eventTypeRegistry) {
         this.dlqRepository = dlqRepository;
         this.mongoTemplate = mongoTemplate;
         this.userEventBus = userEventBus;
         this.objectMapper = objectMapper;
+        this.eventTypeRegistry = eventTypeRegistry;
     }
 
     /**
@@ -245,7 +248,7 @@ public class UserDLQController {
      * Deserialize event from JSON stored in UserFailedProjection.
      */
     private DomainEvent deserializeEvent(UserFailedProjection failure) throws Exception {
-        Class<? extends DomainEvent> eventClass = com.hsamid.bikerental.common.domain.EventTypeRegistry.getEventClass(failure.getEventType());
+        Class<? extends DomainEvent> eventClass = eventTypeRegistry.getEventClass(failure.getEventType());
         return objectMapper.readValue(failure.getEventData(), eventClass);
     }
 

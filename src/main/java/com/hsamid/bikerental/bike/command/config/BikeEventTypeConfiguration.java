@@ -24,23 +24,29 @@ public class BikeEventTypeConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(BikeEventTypeConfiguration.class);
 
+    private final EventTypeRegistry eventTypeRegistry;
+
+    public BikeEventTypeConfiguration(EventTypeRegistry eventTypeRegistry) {
+        this.eventTypeRegistry = eventTypeRegistry;
+    }
+
     @PostConstruct
     public void registerBikeEvents() {
         log.info("Registering bike event types...");
 
         // Register logical event type mappings
-        EventTypeRegistry.register("bike.registered.v1", BikeRegisteredEvent.class);
-        EventTypeRegistry.register("bike.location_updated.v1", BikeLocationUpdatedEvent.class);
-        EventTypeRegistry.register("bike.marked_for_maintenance.v1", BikeMarkedForMaintenanceEvent.class);
-        EventTypeRegistry.register("bike.maintenance_completed.v1", BikeMaintenanceCompletedEvent.class);
-        EventTypeRegistry.register("bike.retired.v1", BikeRetiredEvent.class);
+        eventTypeRegistry.register("bike.registered.v1", BikeRegisteredEvent.class);
+        eventTypeRegistry.register("bike.location_updated.v1", BikeLocationUpdatedEvent.class);
+        eventTypeRegistry.register("bike.marked_for_maintenance.v1", BikeMarkedForMaintenanceEvent.class);
+        eventTypeRegistry.register("bike.maintenance_completed.v1", BikeMaintenanceCompletedEvent.class);
+        eventTypeRegistry.register("bike.retired.v1", BikeRetiredEvent.class);
 
         // Register legacy FQCN mappings for backward compatibility with existing events
-        EventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent", BikeRegisteredEvent.class);
-        EventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeLocationUpdatedEvent", BikeLocationUpdatedEvent.class);
-        EventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeMarkedForMaintenanceEvent", BikeMarkedForMaintenanceEvent.class);
-        EventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeMaintenanceCompletedEvent", BikeMaintenanceCompletedEvent.class);
-        EventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent", BikeRetiredEvent.class);
+        eventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeRegisteredEvent", BikeRegisteredEvent.class);
+        eventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeLocationUpdatedEvent", BikeLocationUpdatedEvent.class);
+        eventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeMarkedForMaintenanceEvent", BikeMarkedForMaintenanceEvent.class);
+        eventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeMaintenanceCompletedEvent", BikeMaintenanceCompletedEvent.class);
+        eventTypeRegistry.registerLegacy("com.hsamid.bikerental.bike.command.domain.events.BikeRetiredEvent", BikeRetiredEvent.class);
 
         log.info("Bike event types registered successfully");
     }

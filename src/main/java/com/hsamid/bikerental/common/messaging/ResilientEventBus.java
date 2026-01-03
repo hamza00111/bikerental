@@ -48,7 +48,7 @@ public class ResilientEventBus implements EventBus {
             return;
         }
 
-        log.debug("Publishing event {} to {} handlers", event.getEventType(), eventHandlers.size());
+        log.debug("Publishing event {} to {} handlers", event.getClass().getSimpleName(), eventHandlers.size());
 
         for (EventHandler<?> handler : eventHandlers) {
             publishToHandler(event, (EventHandler<DomainEvent>) handler);

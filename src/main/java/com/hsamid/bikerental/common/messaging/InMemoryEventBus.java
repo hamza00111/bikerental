@@ -32,13 +32,13 @@ public class InMemoryEventBus implements EventBus {
             return;
         }
 
-        log.debug("Publishing event {} to {} handlers", event.getEventType(), eventHandlers.size());
+        log.debug("Publishing event {} to {} handlers", event.getClass().getSimpleName(), eventHandlers.size());
 
         for (EventHandler<?> handler : eventHandlers) {
             try {
                 ((EventHandler<DomainEvent>) handler).handle(event);
             } catch (Exception e) {
-                log.error("Error handling event {} by handler {}", event.getEventType(), handler.getClass().getSimpleName(), e);
+                log.error("Error handling event {} by handler {}", event.getClass().getSimpleName(), handler.getClass().getSimpleName(), e);
             }
         }
     }

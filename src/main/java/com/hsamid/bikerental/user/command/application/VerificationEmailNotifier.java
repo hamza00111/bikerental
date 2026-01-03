@@ -61,7 +61,6 @@ public class VerificationEmailNotifier implements EventHandler<UserEvent> {
             event.getToken()
         );
 
-        log.info("Verification email sent to: {}", user.getEmail());
     }
 
     /**

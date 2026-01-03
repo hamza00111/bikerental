@@ -3,6 +3,7 @@ package com.hsamid.bikerental.user.command;
 import com.hsamid.bikerental.common.domain.Command;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
+import com.hsamid.bikerental.common.domain.EventTypeRegistry;
 import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
 import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.common.messaging.EventHandler;
@@ -12,10 +13,14 @@ import com.hsamid.bikerental.user.command.application.UserCommandHandler;
 import com.hsamid.bikerental.user.command.domain.commands.*;
 import com.hsamid.bikerental.user.command.domain.events.UserEmailVerifiedEvent;
 import com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent;
+import com.hsamid.bikerental.user.command.domain.events.VerificationEmailSentEvent;
 import com.hsamid.bikerental.user.command.domain.events.VerificationTokenGeneratedEvent;
 import com.hsamid.bikerental.user.command.domain.exception.*;
 
 import java.time.LocalDateTime;
+
+import com.hsamid.bikerental.user.command.domain.repository.UniqueEmailRepository;
+import com.hsamid.bikerental.user.command.domain.repository.UserEmail;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -160,6 +165,15 @@ class SimpleUserCommandBusTest {
                     .expectEvents(
                         new UserRegisteredEvent(userId2, "Jane", "Smith", email2, UserStatus.NOT_VERIFIED)
                     );
+        }
+
+        @Test
+        @DisplayName("Given user with same email, when RegisterUserCommand, then UserAlreadyExistsException")
+        void cannotRegisterUserWithExistingEmail() {
+            fixture()
+                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED))
+                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .expectException(UserAlreadyExistsException.class);
         }
     }
 
@@ -368,15 +382,38 @@ class SimpleUserCommandBusTest {
      * Test fixture that uses SimpleUserCommandBus to dispatch commands.
      * This ensures that command validation happens before handler execution,
      * matching the production flow.
+     *
+     * BLACK BOX DESIGN:
+     * - Creates its own EventTypeRegistry instance (not static)
+     * - Tests are isolated - no shared state
+     * - Can run independently without Spring context
      */
     private static class UserCommandBusFixture {
+        private final EventTypeRegistry eventTypeRegistry = createEventTypeRegistry();
         private final InMemoryEventStore eventStore = new InMemoryEventStore();
         private final InMemoryEventBus eventBus = new InMemoryEventBus();
-        private final UserCommandHandler commandHandler = new UserCommandHandler(eventStore, eventBus);
+        private final InMemoryUniqueEmailRepository uniqueEmailRepository = new InMemoryUniqueEmailRepository();
+        private final UserCommandHandler commandHandler = new UserCommandHandler(eventStore, eventBus, uniqueEmailRepository);
         private final SimpleUserCommandBus commandBus = new SimpleUserCommandBus(commandHandler);
 
         private String aggregateId;
         private Exception caughtException;
+
+        /**
+         * Create and configure an EventTypeRegistry for unit tests.
+         * Each test gets its own isolated registry instance.
+         */
+        private static EventTypeRegistry createEventTypeRegistry() {
+            EventTypeRegistry registry = new EventTypeRegistry();
+
+            // Register user event types (same as UserEventTypeConfiguration)
+            registry.register("user.registered.v1", UserRegisteredEvent.class);
+            registry.register("user.verification_token_generated.v1", VerificationTokenGeneratedEvent.class);
+            registry.register("user.verification_email_sent.v1", VerificationEmailSentEvent.class);
+            registry.register("user.email_verified.v1", UserEmailVerifiedEvent.class);
+
+            return registry;
+        }
 
         UserCommandBusFixture givenNoPriorActivity() {
             eventStore.clear();
@@ -648,6 +685,21 @@ class SimpleUserCommandBusTest {
 
         @Override
         public void subscribe(Class<? extends DomainEvent> eventType, EventHandler<?> handler) {
+        }
+    }
+
+    private static class InMemoryUniqueEmailRepository implements UniqueEmailRepository {
+
+        private final java.util.Set<UserEmail> emails = new java.util.HashSet<>();
+
+        @Override
+        public boolean existsByEmail(String email) {
+            return false;
+        }
+
+        @Override
+        public void save(UserEmail userEmail) {
+            emails.add(userEmail);
         }
     }
 }
