@@ -7,6 +7,7 @@ import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
 import com.hsamid.bikerental.user.command.domain.commands.RegisterUserCommand;
 import com.hsamid.bikerental.user.command.domain.events.UserEmailVerifiedEvent;
 import com.hsamid.bikerental.user.command.domain.events.VerificationTokenGeneratedEvent;
+import com.hsamid.bikerental.user.command.domain.repository.UniqueEmailRepository;
 import com.hsamid.bikerental.user.query.readmodel.UserReadModel;
 import com.hsamid.bikerental.user.query.repository.UserReadRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,12 +85,16 @@ class EmailVerificationIntegrationTest {
     @Autowired
     private UserReadRepository userReadRepository;
 
+    @Autowired
+    private UniqueEmailRepository uniqueEmailRepository;
+
     private static final String MEDIA_TYPE_V1 = "application/vnd.bikerental.auth-v1+json";
 
     @BeforeEach
     void setUp() {
         // Clean up before each test
         userReadRepository.deleteAll();
+        uniqueEmailRepository.deleteAll();
     }
 
     @Test

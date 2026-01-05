@@ -1,0 +1,44 @@
+filebeat.inputs:
+  # Application JSON logs
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/bikerental/application*.json
+    json.keys_under_root: true
+    json.add_error_key: true
+    fields:
+      app_name: bikerental
+      environment: ${ENVIRONMENT:local}
+    fields_under_root: true
+
+# Elasticsearch Output (supports both secured and unsecured)
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+  index: "bikerental-logs-%{+yyyy.MM.dd}"
+
+  # Credentials (empty for local, filled for prod)
+  username: "${ELASTICSEARCH_USERNAME:}"
+  password: "${ELASTICSEARCH_PASSWORD:}"
+
+# Index Lifecycle Management
+setup.ilm.enabled: false
+setup.template.name: "bikerental-logs"
+setup.template.pattern: "bikerental-logs-*"
+setup.template.settings:
+  index.number_of_shards: 1
+  index.number_of_replicas: 0
+
+# Kibana Configuration (supports both secured and unsecured)
+setup.kibana:
+  host: "kibana:5601"
+  username: "${ELASTICSEARCH_USERNAME:}"
+  password: "${ELASTICSEARCH_PASSWORD:}"
+
+# Logging
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/filebeat
+  name: filebeat
+  keepfiles: 7
+  permissions: 0644

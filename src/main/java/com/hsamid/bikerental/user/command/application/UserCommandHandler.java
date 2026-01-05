@@ -8,11 +8,13 @@ import com.hsamid.bikerental.user.command.domain.User;
 import com.hsamid.bikerental.user.command.domain.commands.*;
 import com.hsamid.bikerental.user.command.domain.exception.*;
 import com.hsamid.bikerental.user.command.domain.repository.UniqueEmailRepository;
+import com.hsamid.bikerental.user.command.domain.repository.UserEmail;
 import com.hsamid.bikerental.user.command.infrastructure.security.PasswordContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
@@ -43,6 +45,7 @@ public class UserCommandHandler extends CommandHandler<String> {
             PasswordContext.setPlainPassword(cmd.password());
             User user = User.register(cmd.userId(), cmd.firstName(), cmd.lastName(), cmd.email());
             persistAndPublishEvents(cmd.userId(), user, -1);
+            uniqueEmailRepository.save(new UserEmail(cmd.email(), cmd.userId(), LocalDateTime.now()));
             log.info("Successfully registered user: {}", cmd.userId());
         } finally {
             PasswordContext.clear();

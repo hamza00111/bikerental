@@ -14,6 +14,27 @@ spring:
             enable: true
             required: true
 
+logging:
+  level:
+    root: INFO
+    com.hsamid.bikerental: INFO
+  file:
+    name: logs/application.json
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers,env
+  endpoint:
+    health:
+      show-details: always
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+
 bikerental:
   app:
     base-url: ${APP_BASE_URL}

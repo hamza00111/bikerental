@@ -91,7 +91,8 @@ public class Bike extends AggregateRoot {
             throw new InvalidBikeStateException(
                     bikeId,
                     status,
-                    "mark for maintenance"
+                    "mark for maintenance",
+                    "Only AVAILABLE bikes can be marked for maintenance"
             );
         }
 
@@ -108,7 +109,8 @@ public class Bike extends AggregateRoot {
             throw new InvalidBikeStateException(
                     bikeId,
                     status,
-                    "complete maintenance"
+                    "complete maintenance",
+                    "Only bikes in MAINTENANCE can complete maintenance"
             );
         }
 
@@ -125,14 +127,16 @@ public class Bike extends AggregateRoot {
             throw new InvalidBikeStateException(
                     bikeId,
                     status,
-                    "retire bike"
+                    "retire bike",
+                    "Bike is already retired"
             );
         }
         if (status == BikeStatus.IN_USE) {
             throw new InvalidBikeStateException(
                     bikeId,
                     status,
-                    "retire bike (currently in use)"
+                    "retire bike",
+                    "Bike is currently in use"
             );
         }
 
@@ -148,7 +152,8 @@ public class Bike extends AggregateRoot {
             throw new InvalidBikeStateException(
                     bikeId,
                     status,
-                    "update location"
+                    "update location",
+                    "Cannot update location of retired bike"
             );
         }
 

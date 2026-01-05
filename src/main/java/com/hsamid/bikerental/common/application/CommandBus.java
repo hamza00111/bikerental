@@ -33,13 +33,19 @@ public interface CommandBus {
             );
         }
         command.validate();
+
+        // Set all tracing context (ThreadLocal + MDC)
         EventContext.setCorrelationId(correlationId);
+        EventContext.setAggregateId(command.getAggregateId());
 
         String causationId = command.getCausationId();
-        EventContext.setCausationId(causationId);
+        if (causationId != null) {
+            EventContext.setCausationId(causationId);
+        }
 
-        log.info("Dispatching command: {} [correlationId={}, causationId={}]",
+        log.info("Dispatching command: {} [aggregateId={}, correlationId={}, causationId={}]",
                 command.getClass().getSimpleName(),
+                command.getAggregateId(),
                 correlationId,
                 causationId != null ? causationId : "none");
     }

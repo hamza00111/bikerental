@@ -1,6 +1,5 @@
 package com.hsamid.bikerental.user.command.domain.repository;
 
-import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 
@@ -17,7 +16,6 @@ public class UserEmail {
 
     private final LocalDateTime reservedAt;
 
-    @Builder(toBuilder = true)
     public UserEmail(String email, String userId, LocalDateTime reservedAt) {
         this.email = email;
         this.userId = userId;

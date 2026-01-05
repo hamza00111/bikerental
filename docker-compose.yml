@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # Zookeeper - Required by Kafka
   zookeeper:
@@ -50,7 +48,7 @@ services:
       - "8081:8081"
     environment:
       SCHEMA_REGISTRY_HOST_NAME: schema-registry
-      KAFKASTORE_BOOTSTRAP_SERVERS: 'kafka:29092'
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: 'kafka:29092'
       SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
     networks:
       - bikerental-network
@@ -88,11 +86,15 @@ services:
   # Redis - Cache
   redis:
     image: redis:7-alpine
+    container_name: redis
     ports:
       - "6379:6379"
     volumes:
       - redis-data:/data
     command: redis-server --appendonly yes
+    networks:
+      - bikerental-network
+
 
   # MailHog - SMTP Server for Testing
   mailhog:
@@ -104,6 +106,69 @@ services:
     networks:
       - bikerental-network
 
+  # Elasticsearch - Log Storage and Indexing
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=${ELASTIC_SECURITY_ENABLED:-false}
+      - xpack.security.authc.api_key.enabled=true
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-}
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - bikerental-network
+    profiles:
+      - local
+      - prod
+
+  # Kibana - Log Visualization
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: kibana
+    depends_on:
+      - elasticsearch
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - ELASTICSEARCH_USERNAME=${ELASTIC_USERNAME:-}
+      - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD:-}
+    networks:
+      - bikerental-network
+    profiles:
+      - local
+      - prod
+
+  # Filebeat - Log Shipper
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.11.0
+    container_name: filebeat
+    user: root
+    depends_on:
+      - elasticsearch
+      - kibana
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./logs:/var/log/bikerental:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - ELASTICSEARCH_USERNAME=${ELASTIC_USERNAME:-}
+      - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD:-}
+      - ENVIRONMENT=${PROFILE:-local}
+    command: filebeat -e -strict.perms=false
+    networks:
+      - bikerental-network
+    profiles:
+      - local
+      - prod
+
 
 networks:
   bikerental-network:
@@ -113,3 +178,4 @@ volumes:
   postgres-data:
   mongo-data:
   redis-data:
+  elasticsearch-data:
