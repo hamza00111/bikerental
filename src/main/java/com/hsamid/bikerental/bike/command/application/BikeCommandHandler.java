@@ -6,6 +6,7 @@ import com.hsamid.bikerental.bike.command.domain.exception.BikeAlreadyExistsExce
 import com.hsamid.bikerental.common.application.CommandHandler;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
+import com.hsamid.bikerental.common.logging.MessageLogger;
 import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.common.domain.EventStore;
 import org.slf4j.Logger;
@@ -30,6 +31,10 @@ public class BikeCommandHandler extends CommandHandler<String> {
         if (!existingEvents.isEmpty()) {
             throw new BikeAlreadyExistsException(command.bikeId());
         }
+
+        // Log aggregate creation (Axon-style)
+        MessageLogger.logAggregateCreation("Bike", command.bikeId());
+
         Bike bike = Bike.register(
                 command.bikeId(),
                 command.bikeType(),
@@ -80,12 +85,30 @@ public class BikeCommandHandler extends CommandHandler<String> {
             throw new IllegalArgumentException("Invalid command parameters");
         }
 
+        // Log aggregate loading (Axon-style)
+        MessageLogger.logEventStoreQuery(bikeId);
+
+        long queryStart = System.currentTimeMillis();
         List<DomainEvent> existingEvents = eventStore.getEventsForAggregate(bikeId);
+        long queryDuration = System.currentTimeMillis() - queryStart;
+
         if (existingEvents.isEmpty()) {
+            log.debug("No events found for aggregate [aggregateId={}]", bikeId);
             throw new AggregateNotFoundException("Bike", bikeId);
         }
 
-        return Bike.fromHistory(bikeId, existingEvents);
+        // Log query completion with timing
+        MessageLogger.logEventStoreQueryComplete(bikeId, existingEvents.size(), queryDuration);
+
+        // Log aggregate loading start
+        MessageLogger.logAggregateLoading(bikeId, existingEvents.size());
+
+        Bike bike = Bike.fromHistory(bikeId, existingEvents);
+
+        // Log aggregate loaded successfully
+        MessageLogger.logAggregateLoaded(bikeId, bike.getVersion());
+
+        return bike;
     }
 
 }

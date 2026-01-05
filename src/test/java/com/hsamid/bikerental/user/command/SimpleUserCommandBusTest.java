@@ -1,5 +1,6 @@
 package com.hsamid.bikerental.user.command;
 
+import com.hsamid.bikerental.common.application.LoggingCommandInterceptor;
 import com.hsamid.bikerental.common.domain.Command;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
@@ -394,7 +395,7 @@ class SimpleUserCommandBusTest {
         private final InMemoryEventBus eventBus = new InMemoryEventBus();
         private final InMemoryUniqueEmailRepository uniqueEmailRepository = new InMemoryUniqueEmailRepository();
         private final UserCommandHandler commandHandler = new UserCommandHandler(eventStore, eventBus, uniqueEmailRepository);
-        private final SimpleUserCommandBus commandBus = new SimpleUserCommandBus(commandHandler);
+        private final SimpleUserCommandBus commandBus = new SimpleUserCommandBus(commandHandler, new LoggingCommandInterceptor());
 
         private String aggregateId;
         private Exception caughtException;
@@ -700,6 +701,11 @@ class SimpleUserCommandBusTest {
         @Override
         public void save(UserEmail userEmail) {
             emails.add(userEmail);
+        }
+
+        @Override
+        public void deleteAll() {
+            emails.clear();
         }
     }
 }

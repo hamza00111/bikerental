@@ -22,4 +22,9 @@ public class UniqueEmailJpaRepositoryAdapter implements UniqueEmailRepository {
     public void save(UserEmail userEmail) {
         uniqueEmailJpaRepository.save(UserEmailEntity.toEntity(userEmail));
     }
+
+    @Override
+    public void deleteAll() {
+        this.uniqueEmailJpaRepository.deleteAll();
+    }
 }

@@ -4,6 +4,7 @@ import com.hsamid.bikerental.common.alerting.AlertLevel;
 import com.hsamid.bikerental.common.alerting.AlertingService;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
+import com.hsamid.bikerental.common.logging.MessageLogger;
 import com.hsamid.bikerental.common.messaging.dlq.DLQWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +17,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Resilient implementation of EventBus with automatic retry and DLQ support.
+ * Includes Axon Framework-style logging for event lifecycle and performance tracking.
  */
 public class ResilientEventBus implements EventBus {
 
@@ -40,6 +42,9 @@ public class ResilientEventBus implements EventBus {
     @Override
     @SuppressWarnings("unchecked")
     public void publish(DomainEvent event) {
+        // Log event publication (Axon-style)
+        MessageLogger.logEventPublished(event);
+
         Class<? extends DomainEvent> eventType = event.getClass();
         List<EventHandler<?>> eventHandlers = handlers.get(eventType);
 
@@ -48,7 +53,8 @@ public class ResilientEventBus implements EventBus {
             return;
         }
 
-        log.debug("Publishing event {} to {} handlers", event.getClass().getSimpleName(), eventHandlers.size());
+        // Log dispatching to handlers
+        MessageLogger.logEventDispatching(event, eventHandlers.size());
 
         for (EventHandler<?> handler : eventHandlers) {
             publishToHandler(event, (EventHandler<DomainEvent>) handler);
@@ -70,9 +76,23 @@ public class ResilientEventBus implements EventBus {
 
     /**
      * Publish event to a specific handler with retry logic and DLQ support.
+     * Sets MDC context from event for tracing across all retries.
+     * Includes performance timing and Axon-style logging.
      */
     private void publishToHandler(DomainEvent event, EventHandler<DomainEvent> handler) {
+        long startTime = System.currentTimeMillis();
+
         try {
+            // Set MDC context from event for tracing
+            EventContext.setCorrelationId(event.getCorrelationId());
+            EventContext.setAggregateId(event.getAggregateId());
+            if (event.getCausationId() != null) {
+                EventContext.setCausationId(event.getCausationId());
+            }
+
+            // Log handler start
+            MessageLogger.logEventHandlerStart(event, handler);
+
             retryTemplate.execute(
                 context -> {
                     int attempt = context.getRetryCount();
@@ -105,18 +125,33 @@ public class ResilientEventBus implements EventBus {
                 }
             );
 
+            // Log successful handling with timing
+            long executionTime = System.currentTimeMillis() - startTime;
+            MessageLogger.logEventHandlerSuccess(event, handler, executionTime);
+
         } catch (Exception e) {
+            long executionTime = System.currentTimeMillis() - startTime;
+
+            // Log handler failure with timing
+            MessageLogger.logEventHandlerFailure(event, handler, e, executionTime);
+
             log.error("Unexpected error in retry framework for event {} with handler {}",
                     event.getEventId(), handler.getClass().getSimpleName(), e);
             sendToDLQ(event, handler, e, 0);
             sendAlert(event, handler, e);
+        } finally {
+            // Clear MDC context to prevent leakage
+            EventContext.clear();
         }
     }
 
     /**
-     * Send failed event to Dead Letter Queue.
+     * Send failed event to Dead Letter Queue with full context logging.
      */
     private void sendToDLQ(DomainEvent event, EventHandler<DomainEvent> handler, Throwable exception, int retryCount) {
+        // Log DLQ entry with full context (Axon-style)
+        MessageLogger.logSendingToDLQ(event, handler.getClass().getSimpleName(), exception, retryCount);
+
         Long globalSequence = eventStore.getGlobalSequenceByEventId(event.getEventId());
         dlqWriter.saveFailedProjection(event, handler, exception, retryCount, globalSequence);
     }

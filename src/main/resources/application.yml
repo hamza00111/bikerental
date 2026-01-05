@@ -79,14 +79,15 @@ server:
   port: 8080
 
 # Logging Configuration
+# Note: Logging patterns and profiles are configured in logback-spring.xml
+# - Dev/Test: Human-readable console with MDC fields
+# - Prod: JSON format for ELK stack
 logging:
   level:
     root: INFO
     com.hsamid.bikerental: DEBUG
     org.springframework.jdbc: DEBUG
     liquibase: INFO
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
 
 idempotency:
   enabled: true

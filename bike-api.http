@@ -28,7 +28,6 @@ Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 {
-  "bikeId": "bike-002",
   "bikeType": "CITY",
   "latitude": 40.7128,
   "longitude": -74.0060
@@ -41,7 +40,6 @@ Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 {
-  "bikeId": "bike-003",
   "bikeType": "ELECTRIC",
   "latitude": 51.5074,
   "longitude": -0.1278

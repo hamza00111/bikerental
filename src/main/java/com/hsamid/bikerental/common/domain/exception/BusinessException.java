@@ -11,10 +11,6 @@ public abstract class BusinessException extends RuntimeException {
         super(message);
     }
 
-    protected BusinessException(String message, Throwable cause) {
-        super(message, cause);
-    }
-
     /**
      * Get the error code for this business exception.
      * Used in Problem Details response.

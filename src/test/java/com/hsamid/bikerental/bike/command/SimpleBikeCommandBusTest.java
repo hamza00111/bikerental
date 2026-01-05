@@ -6,6 +6,7 @@ import com.hsamid.bikerental.bike.command.domain.commands.*;
 import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.bike.command.domain.exception.BikeAlreadyExistsException;
 import com.hsamid.bikerental.bike.command.domain.exception.InvalidBikeStateException;
+import com.hsamid.bikerental.common.application.LoggingCommandInterceptor;
 import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.common.messaging.EventHandler;
 import com.hsamid.bikerental.common.domain.Command;
@@ -314,7 +315,7 @@ class SimpleBikeCommandBusTest {
         private final InMemoryEventStore eventStore = new InMemoryEventStore();
         private final InMemoryEventBus eventBus = new InMemoryEventBus();
         private final BikeCommandHandler commandHandler = new BikeCommandHandler(eventStore, eventBus);
-        private final SimpleBikeCommandBus commandBus = new SimpleBikeCommandBus(commandHandler);
+        private final SimpleBikeCommandBus commandBus = new SimpleBikeCommandBus(commandHandler, new LoggingCommandInterceptor());
 
         private String aggregateId;
         private Exception caughtException;

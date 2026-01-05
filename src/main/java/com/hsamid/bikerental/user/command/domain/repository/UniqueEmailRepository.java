@@ -5,4 +5,6 @@ public interface UniqueEmailRepository {
     boolean existsByEmail(String email);
 
     void save(UserEmail userEmail);
+
+    void deleteAll();
 }
