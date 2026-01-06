@@ -41,6 +41,8 @@ public class UserProjection implements EventHandler<UserEvent> {
                 .lastName(event.getLastName())
                 .email(event.getEmail())
                 .status(event.getStatus())
+                .registeredAt(event.getRegisteredAt())
+                .roles(event.getRoles())
                 .build();
 
         readRepository.save(readModel);

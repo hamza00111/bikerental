@@ -1,7 +1,7 @@
 package com.hsamid.bikerental.user.query.projection;
 
 import com.hsamid.bikerental.common.messaging.EventHandler;
-import com.hsamid.bikerental.user.command.domain.commands.EncodePassword;
+import com.hsamid.bikerental.common.security.EncodePassword;
 import com.hsamid.bikerental.user.command.domain.events.UserEvent;
 import com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent;
 import com.hsamid.bikerental.user.command.infrastructure.security.PasswordContext;

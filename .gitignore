@@ -133,7 +133,7 @@ docker-compose.override.yml
 docker-compose.local.yml
 
 ### Environment & Secrets ###
-.env
+.env*
 .env.local
 .env.prod
 .env.*.local

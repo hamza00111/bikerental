@@ -1,6 +1,7 @@
 package com.hsamid.bikerental.user.command;
 
 import com.hsamid.bikerental.common.domain.DomainEvent;
+import com.hsamid.bikerental.common.valueobjects.user.UserRole;
 import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
 import com.hsamid.bikerental.user.command.domain.User;
 import com.hsamid.bikerental.user.command.domain.events.UserEmailVerifiedEvent;
@@ -26,6 +27,7 @@ class UserTest {
     private static final String FIRST_NAME = "John";
     private static final String LAST_NAME = "Doe";
     private static final String EMAIL = "john.doe@example.com";
+    private static final List<UserRole> USER_ROLES = List.of(UserRole.USER);
 
     @Nested
     @DisplayName("User Registration")
@@ -35,7 +37,7 @@ class UserTest {
         @DisplayName("Given valid inputs, when registering user, then UserRegisteredEvent is emitted")
         void register_shouldGenerateVerificationToken() {
             // When
-            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, USER_ROLES);
 
             // Then
             List<DomainEvent> uncommittedEvents = user.getUncommittedEvents();
@@ -44,15 +46,17 @@ class UserTest {
                 "Should emit only UserRegisteredEvent");
 
             assertInstanceOf(UserRegisteredEvent.class,
-                    uncommittedEvents.get(0),
+                    uncommittedEvents.getFirst(),
                     "First event should be UserRegisteredEvent");
 
-            UserRegisteredEvent registeredEvent = (UserRegisteredEvent) uncommittedEvents.get(0);
+            UserRegisteredEvent registeredEvent = (UserRegisteredEvent) uncommittedEvents.getFirst();
             assertEquals(USER_ID, registeredEvent.getUserId());
             assertEquals(FIRST_NAME, registeredEvent.getFirstName());
             assertEquals(LAST_NAME, registeredEvent.getLastName());
             assertEquals(EMAIL, registeredEvent.getEmail());
             assertEquals(UserStatus.NOT_VERIFIED, registeredEvent.getStatus());
+            assertEquals(USER_ROLES, registeredEvent.getRoles());
+            assertNotNull(registeredEvent.getRegisteredAt());
 
             // Verify token generation is separate
             user.markEventsAsCommitted();
@@ -61,8 +65,8 @@ class UserTest {
             List<DomainEvent> tokenEvents = user.getUncommittedEvents();
             assertEquals(1, tokenEvents.size());
 
-            assertInstanceOf(VerificationTokenGeneratedEvent.class, tokenEvents.get(0));
-            VerificationTokenGeneratedEvent tokenEvent = (VerificationTokenGeneratedEvent) tokenEvents.get(0);
+            assertInstanceOf(VerificationTokenGeneratedEvent.class, tokenEvents.getFirst());
+            VerificationTokenGeneratedEvent tokenEvent = (VerificationTokenGeneratedEvent) tokenEvents.getFirst();
             assertEquals(USER_ID, tokenEvent.getUserId());
             assertNotNull(tokenEvent.getToken(), "Token should be generated");
             assertNotNull(tokenEvent.getExpiresAt(), "Token expiry should be set");
@@ -70,45 +74,6 @@ class UserTest {
                 "Token should expire in the future");
         }
 
-        @Test
-        @DisplayName("Given null userId, when registering, then InvalidUserStateException")
-        void register_withNullUserId_shouldThrowException() {
-            assertThrows(InvalidUserStateException.class, () ->
-                User.register(null, FIRST_NAME, LAST_NAME, EMAIL)
-            );
-        }
-
-        @Test
-        @DisplayName("Given blank userId, when registering, then InvalidUserStateException")
-        void register_withBlankUserId_shouldThrowException() {
-            assertThrows(InvalidUserStateException.class, () ->
-                User.register("", FIRST_NAME, LAST_NAME, EMAIL)
-            );
-        }
-
-        @Test
-        @DisplayName("Given null firstName, when registering, then InvalidUserStateException")
-        void register_withNullFirstName_shouldThrowException() {
-            assertThrows(InvalidUserStateException.class, () ->
-                User.register(USER_ID, null, LAST_NAME, EMAIL)
-            );
-        }
-
-        @Test
-        @DisplayName("Given null lastName, when registering, then InvalidUserStateException")
-        void register_withNullLastName_shouldThrowException() {
-            assertThrows(InvalidUserStateException.class, () ->
-                User.register(USER_ID, FIRST_NAME, null, EMAIL)
-            );
-        }
-
-        @Test
-        @DisplayName("Given null email, when registering, then InvalidUserStateException")
-        void register_withNullEmail_shouldThrowException() {
-            assertThrows(InvalidUserStateException.class, () ->
-                User.register(USER_ID, FIRST_NAME, LAST_NAME, null)
-            );
-        }
     }
 
     @Nested
@@ -119,7 +84,7 @@ class UserTest {
         @DisplayName("Given valid token, when verifying email, then user is verified")
         void verifyEmail_withValidToken_shouldVerifyUser() {
             // Given: User registered with verification token
-            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, USER_ROLES);
             user.markEventsAsCommitted();
             user.generateVerificationToken();
             String token = extractTokenFromEvents(user.getUncommittedEvents());
@@ -145,7 +110,7 @@ class UserTest {
         @DisplayName("Given invalid token, when verifying email, then InvalidVerificationTokenException")
         void verifyEmail_withInvalidToken_shouldThrowException() {
             // Given: User registered with verification token
-            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, USER_ROLES);
             user.markEventsAsCommitted();
             user.generateVerificationToken();
             user.markEventsAsCommitted();
@@ -160,7 +125,7 @@ class UserTest {
         @DisplayName("Given already verified user, when verifying email, then EmailAlreadyVerifiedException")
         void verifyEmail_whenAlreadyVerified_shouldThrowException() {
             // Given: User registered and already verified
-            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, USER_ROLES);
             user.markEventsAsCommitted();
             user.generateVerificationToken();
             String token = extractTokenFromEvents(user.getUncommittedEvents());
@@ -183,7 +148,7 @@ class UserTest {
             String expiredToken = "expired-token";
 
             List<DomainEvent> history = List.of(
-                new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
+                new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), USER_ROLES),
                 new VerificationTokenGeneratedEvent(USER_ID, expiredToken, pastExpiry)
             );
 
@@ -200,7 +165,7 @@ class UserTest {
         void verifyEmail_withNoToken_shouldThrowException() {
             // Given: User rehydrated from only UserRegisteredEvent (no token event)
             List<DomainEvent> history = List.of(
-                new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED)
+                new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), USER_ROLES)
             );
 
             User user = User.fromHistory(USER_ID, history);
@@ -220,7 +185,7 @@ class UserTest {
         @DisplayName("Given not verified user, when generating new token, then new token is created")
         void generateNewVerificationToken_shouldGenerateNewToken() {
             // Given: User registered with initial token
-            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, USER_ROLES);
             user.markEventsAsCommitted();
             user.generateVerificationToken();
             String initialToken = extractTokenFromEvents(user.getUncommittedEvents());
@@ -248,7 +213,7 @@ class UserTest {
         @DisplayName("Given already verified user, when generating new token, then EmailAlreadyVerifiedException")
         void generateNewVerificationToken_whenAlreadyVerified_shouldThrowException() {
             // Given: User registered and verified
-            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL);
+            User user = User.register(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, USER_ROLES);
             user.markEventsAsCommitted();
             user.generateVerificationToken();
             String token = extractTokenFromEvents(user.getUncommittedEvents());
@@ -275,7 +240,7 @@ class UserTest {
             LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
 
             List<DomainEvent> history = List.of(
-                new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
+                new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), USER_ROLES),
                 new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
             );
 
@@ -300,7 +265,7 @@ class UserTest {
             LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
 
             List<DomainEvent> history = List.of(
-                new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
+                new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), USER_ROLES),
                 new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt),
                 new UserEmailVerifiedEvent(USER_ID, LocalDateTime.now())
             );

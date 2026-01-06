@@ -1,6 +1,7 @@
 package com.hsamid.bikerental.common.api;
 
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.hsamid.bikerental.auth.exception.*;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
 import com.hsamid.bikerental.common.domain.exception.BusinessException;
 import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
@@ -197,24 +198,6 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handle invalid verification token exceptions.
-     * Returns 400 Bad Request - token is invalid or doesn't match.
-     */
-    @ExceptionHandler(InvalidVerificationTokenException.class)
-    public ProblemDetail handleInvalidVerificationToken(InvalidVerificationTokenException ex) {
-        log.warn("Invalid verification token: {}", ex.getMessage());
-
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
-            HttpStatus.BAD_REQUEST,
-            ex.getMessage()
-        );
-        problemDetail.setTitle("Invalid Input");
-        problemDetail.setType(URI.create("https://api.bikerental.com/errors/invalid-input"));
-
-        return problemDetail;
-    }
-
-    /**
      * Handle expired verification token exceptions.
      * Returns 400 Bad Request - token has expired.
      */
@@ -306,4 +289,115 @@ public class GlobalExceptionHandler {
 
         return problemDetail;
     }
+
+    /**
+     * Handle invalid credentials (wrong email/password).
+     * Returns 401 Unauthorized.
+     */
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ProblemDetail handleInvalidCredentials(InvalidCredentialsException ex) {
+        log.warn("Invalid credentials: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Authentication Failed");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/authentication-failed"));
+        problemDetail.setProperty("errorCode", "INVALID_CREDENTIALS");
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle account not verified exceptions.
+     * Returns 403 Forbidden.
+     */
+    @ExceptionHandler(AccountNotVerifiedException.class)
+    public ProblemDetail handleAccountNotVerified(AccountNotVerifiedException ex) {
+        log.warn("Account not verified: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.FORBIDDEN,
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Account Not Verified");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/account-not-verified"));
+        problemDetail.setProperty("errorCode", "ACCOUNT_NOT_VERIFIED");
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle account suspended exceptions.
+     * Returns 403 Forbidden.
+     */
+    @ExceptionHandler(AccountSuspendedException.class)
+    public ProblemDetail handleAccountSuspended(AccountSuspendedException ex) {
+        log.warn("Account suspended: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.FORBIDDEN,
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Account Suspended");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/account-suspended"));
+        problemDetail.setProperty("errorCode", "ACCOUNT_SUSPENDED");
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle expired token exceptions.
+     * Returns 401 Unauthorized.
+     */
+    @ExceptionHandler(RefreshTokenExpiredException.class)
+    public ProblemDetail handleTokenExpired(RefreshTokenExpiredException ex) {
+        log.warn("Token expired: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Token Expired");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/token-expired"));
+        problemDetail.setProperty("errorCode", "TOKEN_EXPIRED");
+
+        return problemDetail;
+    }
+
+    /**
+     * Handle invalid token exceptions.
+     * Returns 401 Unauthorized.
+     */
+    @ExceptionHandler(InvalidVerificationTokenException.class)
+    public ProblemDetail handleInvalidToken(InvalidVerificationTokenException ex) {
+        log.warn("Invalid token: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Invalid Token");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/invalid-token"));
+        problemDetail.setProperty("errorCode", "INVALID_TOKEN");
+
+        return problemDetail;
+    }
+
+    @ExceptionHandler(RefreshTokenNotFoundException.class)
+    public ProblemDetail handleRefreshTokenNotFound(RefreshTokenNotFoundException ex) {
+        log.warn("Refresh token not found: {}", ex.getMessage());
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Invalid Token");
+        problemDetail.setType(URI.create("https://api.bikerental.com/errors/invalid-token"));
+        problemDetail.setProperty("errorCode", "REFRESH_TOKEN_NOT_FOUND");
+
+        return problemDetail;
+    }
+
+
 }

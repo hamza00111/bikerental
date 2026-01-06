@@ -3,6 +3,7 @@ package com.hsamid.bikerental.user.integration;
 import com.hsamid.bikerental.common.application.CommandBus;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
+import com.hsamid.bikerental.common.valueobjects.user.UserRole;
 import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
 import com.hsamid.bikerental.user.command.domain.commands.RegisterUserCommand;
 import com.hsamid.bikerental.user.command.domain.events.UserEmailVerifiedEvent;
@@ -170,7 +171,7 @@ class EmailVerificationIntegrationTest {
         // Given: Registered user
         String userId = UUID.randomUUID().toString();
         RegisterUserCommand registerCommand = new RegisterUserCommand(
-                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), null
+                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), List.of(UserRole.USER)
         );
         commandBus.dispatch(registerCommand);
 
@@ -187,9 +188,9 @@ class EmailVerificationIntegrationTest {
                         .build())
                 .accept(MediaType.parseMediaType(MEDIA_TYPE_V1))
                 .exchange()
-                .expectStatus().isBadRequest()
+                .expectStatus().isUnauthorized()
                 .expectBody()
-                .jsonPath("$.title").isEqualTo("Invalid Input")
+                .jsonPath("$.title").isEqualTo("Invalid Token")
                 .jsonPath("$.detail").exists();
     }
 

@@ -1,6 +1,6 @@
 package com.hsamid.bikerental.user.command.infrastructure.security;
 
-import com.hsamid.bikerental.user.command.domain.commands.EncodePassword;
+import com.hsamid.bikerental.common.security.EncodePassword;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -16,5 +16,10 @@ public class PasswordEncoderAdapter implements EncodePassword {
     @Override
     public String encode(String password) {
         return passwordEncoder.encode(password);
+    }
+
+    @Override
+    public boolean matches(String rawPassword, String encodedPassword) {
+        return passwordEncoder.matches(rawPassword, encodedPassword);
     }
 }

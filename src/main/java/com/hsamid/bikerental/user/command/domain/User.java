@@ -2,6 +2,7 @@ package com.hsamid.bikerental.user.command.domain;
 
 import com.hsamid.bikerental.common.domain.AggregateRoot;
 import com.hsamid.bikerental.common.domain.DomainEvent;
+import com.hsamid.bikerental.common.valueobjects.user.UserRole;
 import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
 import com.hsamid.bikerental.common.valueobjects.user.VerificationToken;
 import com.hsamid.bikerental.user.command.domain.events.*;
@@ -20,6 +21,8 @@ public class User extends AggregateRoot {
     private String email;
     private UserStatus status;
     private VerificationToken verificationToken;
+    private LocalDateTime registeredAt;
+    private List<UserRole> roles;
 
     /**
      * Protected constructor for subclasses.
@@ -32,25 +35,21 @@ public class User extends AggregateRoot {
         this.userId = userId;
     }
 
-    public static User register(String userId, String firstName, String lastName, String email) {
-        if (userId == null || userId.isBlank()) {
-            throw new InvalidUserStateException("User ID cannot be empty");
-        }
-
-        if (firstName == null || firstName.isBlank()) {
-            throw new InvalidUserStateException("First name cannot be empty");
-        }
-
-        if (lastName == null || lastName.isBlank()) {
-            throw new InvalidUserStateException("Last name cannot be empty");
-        }
-
-        if (email == null || email.isBlank()) {
-            throw new InvalidUserStateException("Email cannot be empty");
-        }
-
+    public static User register(String userId,
+                                String firstName,
+                                String lastName,
+                                String email,
+                                List<UserRole> roles) {
         User user = new User(userId);
-        user.applyEvent(new UserRegisteredEvent(userId, firstName, lastName, email, UserStatus.NOT_VERIFIED));
+        user.applyEvent(new UserRegisteredEvent(
+                userId,
+                firstName,
+                lastName,
+                email,
+                UserStatus.NOT_VERIFIED,
+                LocalDateTime.now(),
+                roles
+        ));
 
         return user;
     }
@@ -157,6 +156,8 @@ public class User extends AggregateRoot {
         this.lastName = event.getLastName();
         this.email = event.getEmail();
         this.status = event.getStatus();
+        this.registeredAt = event.getRegisteredAt();
+        this.roles = event.getRoles();
     }
 
     private void apply(VerificationTokenGeneratedEvent event) {

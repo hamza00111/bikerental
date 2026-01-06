@@ -66,7 +66,7 @@ Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 ### 8. Retire a bike
-DELETE {{baseUrl}}/api/bikes/a313b154-2a58-4566-95b7-7286f1161935/retire
+DELETE {{baseUrl}}/api/bikes/eab209a8-6a07-4e81-ac23-570bc59f2d7e/retire
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 

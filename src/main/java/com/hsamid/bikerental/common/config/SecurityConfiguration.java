@@ -48,6 +48,12 @@ public class SecurityConfiguration {
             // Disable HTTP Basic (will use JWT tokens in production)
             .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
 
+            // Disable default logout
+            .logout(ServerHttpSecurity.LogoutSpec::disable)
+
+            // Disable authentication entry point
+            .anonymous(ServerHttpSecurity.AnonymousSpec::disable)
+
             .build();
     }
 }
