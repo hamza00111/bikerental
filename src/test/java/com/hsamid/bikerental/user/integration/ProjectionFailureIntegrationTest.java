@@ -3,6 +3,8 @@ package com.hsamid.bikerental.user.integration;
 import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.common.messaging.EventHandler;
 import com.hsamid.bikerental.common.messaging.dlq.DLQStatus;
+import com.hsamid.bikerental.common.valueobjects.user.UserRole;
+import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
 import com.hsamid.bikerental.user.query.dlq.UserFailedProjection;
 import com.hsamid.bikerental.user.query.dlq.UserFailedProjectionRepository;
 import com.hsamid.bikerental.user.command.domain.events.UserRegisteredEvent;
@@ -22,6 +24,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -309,7 +312,9 @@ class ProjectionFailureIntegrationTest {
                 "John",
                 "Doe",
                 "john.doe@example.com",
-                com.hsamid.bikerental.common.valueobjects.user.UserStatus.NOT_VERIFIED
+                UserStatus.NOT_VERIFIED,
+                LocalDateTime.now(),
+                List.of(UserRole.USER)
         );
 
         // Save event to event store so it has a global sequence

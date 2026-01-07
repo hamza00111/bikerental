@@ -1,6 +1,9 @@
 package com.hsamid.bikerental.user.command.domain.commands;
 
 import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
+import com.hsamid.bikerental.common.valueobjects.user.UserRole;
+
+import java.util.List;
 
 public record RegisterUserCommand(
     String userId,
@@ -9,7 +12,7 @@ public record RegisterUserCommand(
     String email,
     String password,
     String correlationId,
-    String causationId
+    List<UserRole> roles
 ) implements UserCommand {
 
     @Override
@@ -24,7 +27,7 @@ public record RegisterUserCommand(
 
     @Override
     public String getCausationId() {
-        return causationId;
+        return null;
     }
 
     @Override
@@ -44,7 +47,6 @@ public record RegisterUserCommand(
         if (password == null || password.isBlank()) {
             throw new InvalidCommandException("Password cannot be empty");
         }
-
         if (correlationId == null) {
             throw new InvalidCommandException("Correlation ID cannot be null");
         }

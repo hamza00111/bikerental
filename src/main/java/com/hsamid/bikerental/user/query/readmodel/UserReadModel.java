@@ -1,5 +1,6 @@
 package com.hsamid.bikerental.user.query.readmodel;
 
+import com.hsamid.bikerental.common.valueobjects.user.UserRole;
 import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
 import jakarta.persistence.Id;
 import lombok.AllArgsConstructor;
@@ -10,6 +11,7 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Document(collection = "users")
 @Data
@@ -19,9 +21,9 @@ import java.time.LocalDateTime;
 public class UserReadModel {
 
     @Id
-    private String id;  // MongoDB's _id field
+    private String id;
 
-    private String userId;  // Keep as regular field for queries
+    private String userId;
 
     private String firstName;
 
@@ -34,8 +36,12 @@ public class UserReadModel {
 
     private String verificationToken;
 
+    private LocalDateTime registeredAt;
+
     private LocalDateTime verificationTokenExpiresAt;
 
     private LocalDateTime verifiedAt;
+
+    private List<UserRole> roles;
 
 }

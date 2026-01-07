@@ -54,6 +54,13 @@
     "symbols": ["NOT_VERIFIED", "VERIFIED", "SUSPENDED", "UNDER_REVIEW"]
   },
   {
+    "type": "enum",
+    "name": "UserRole",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "Role assigned to a user for access control",
+    "symbols": ["USER", "ADMIN", "MODERATOR"]
+  },
+  {
     "type": "record",
     "name": "UserRegisteredEvent",
     "namespace": "com.hsamid.bikerental.avro.events",
@@ -88,6 +95,22 @@
         "name": "status",
         "type": "com.hsamid.bikerental.avro.UserStatus",
         "doc": "Current status of the user"
+      },
+      {
+        "name": "roles",
+        "type": {
+          "type": "array",
+          "items": "com.hsamid.bikerental.avro.UserRole"
+        },
+        "doc": "Roles assigned to the user for access control"
+      },
+      {
+        "name": "registeredAt",
+        "type": {
+          "type": "long",
+          "logicalType": "timestamp-millis"
+        },
+        "doc": "When the user registered (epoch millis)"
       }
     ]
   },

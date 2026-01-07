@@ -4,6 +4,7 @@ import com.hsamid.bikerental.common.application.CommandHandler;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.messaging.EventBus;
+import com.hsamid.bikerental.common.valueobjects.user.UserRole;
 import com.hsamid.bikerental.user.command.domain.User;
 import com.hsamid.bikerental.user.command.domain.commands.*;
 import com.hsamid.bikerental.user.command.domain.exception.*;
@@ -40,10 +41,18 @@ public class UserCommandHandler extends CommandHandler<String> {
         if (uniqueEmailRepository.existsByEmail(cmd.email())) {
             throw new UserAlreadyExistsException(cmd.email());
         }
-
+        List<UserRole> roles = cmd.roles();
+        if (roles == null || roles.isEmpty()) {
+            roles = List.of(UserRole.USER);
+        }
         try {
             PasswordContext.setPlainPassword(cmd.password());
-            User user = User.register(cmd.userId(), cmd.firstName(), cmd.lastName(), cmd.email());
+            User user = User.register(
+                    cmd.userId(),
+                    cmd.firstName(),
+                    cmd.lastName(),
+                    cmd.email(),
+                    roles);
             persistAndPublishEvents(cmd.userId(), user, -1);
             uniqueEmailRepository.save(new UserEmail(cmd.email(), cmd.userId(), LocalDateTime.now()));
             log.info("Successfully registered user: {}", cmd.userId());

@@ -8,6 +8,7 @@ import com.hsamid.bikerental.common.domain.EventTypeRegistry;
 import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
 import com.hsamid.bikerental.common.messaging.EventBus;
 import com.hsamid.bikerental.common.messaging.EventHandler;
+import com.hsamid.bikerental.common.valueobjects.user.UserRole;
 import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
 import com.hsamid.bikerental.user.command.application.SimpleUserCommandBus;
 import com.hsamid.bikerental.user.command.application.UserCommandHandler;
@@ -39,6 +40,7 @@ class SimpleUserCommandBusTest {
     private static final String EMAIL = "john.doe@example.com";
     private static final String PASSWORD = "SecurePassword123";
     private static final UUID CORRELATION_ID = UUID.randomUUID();
+    private static final List<UserRole> ROLES = List.of(UserRole.USER);
 
     @Nested
     @DisplayName("Register User")
@@ -49,9 +51,21 @@ class SimpleUserCommandBusTest {
         void canRegisterUser() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectEvents(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED)
+                            new UserRegisteredEvent(
+                                    USER_ID,
+                                    FIRST_NAME,
+                                    LAST_NAME,
+                                    EMAIL,
+                                    UserStatus.NOT_VERIFIED,
+                                    LocalDateTime.now(), ROLES)
                     );
         }
 
@@ -59,8 +73,14 @@ class SimpleUserCommandBusTest {
         @DisplayName("Given user already registered, when RegisterUserCommand, then UserAlreadyExistsException")
         void cannotRegisterUserTwice() {
             fixture()
-                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED))
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(UserAlreadyExistsException.class);
         }
 
@@ -69,7 +89,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithNullId() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(null, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(null,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -78,7 +104,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithBlankId() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand("", FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand("",
+                            FIRST_NAME,
+                            LAST_NAME,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -87,7 +119,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithNullFirstName() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, null, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            null,
+                            LAST_NAME,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -96,7 +134,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithBlankFirstName() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, "", LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            "",
+                            LAST_NAME,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -105,7 +149,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithNullLastName() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, null, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            null,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -114,7 +164,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithBlankLastName() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, "", EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            "",
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -123,7 +179,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithNullEmail() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, null, PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            null,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -132,7 +194,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithBlankEmail() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, "", PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            "",
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -141,7 +209,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithNullPassword() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, null, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            EMAIL,
+                            null,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -150,7 +224,13 @@ class SimpleUserCommandBusTest {
         void cannotRegisterUserWithBlankPassword() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, "", CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            EMAIL,
+                            "",
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(InvalidCommandException.class);
         }
 
@@ -161,10 +241,16 @@ class SimpleUserCommandBusTest {
             String email2 = "jane.smith@example.com";
 
             fixture()
-                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED))
-                    .when(new RegisterUserCommand(userId2, "Jane", "Smith", email2, PASSWORD, CORRELATION_ID.toString(), null))
+                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES))
+                    .when(new RegisterUserCommand(userId2,
+                            "Jane",
+                            "Smith",
+                            email2,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectEvents(
-                        new UserRegisteredEvent(userId2, "Jane", "Smith", email2, UserStatus.NOT_VERIFIED)
+                            new UserRegisteredEvent(userId2, "Jane", "Smith", email2, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES)
                     );
         }
 
@@ -172,8 +258,14 @@ class SimpleUserCommandBusTest {
         @DisplayName("Given user with same email, when RegisterUserCommand, then UserAlreadyExistsException")
         void cannotRegisterUserWithExistingEmail() {
             fixture()
-                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED))
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectException(UserAlreadyExistsException.class);
         }
     }
@@ -187,9 +279,15 @@ class SimpleUserCommandBusTest {
         void usesMinusOneVersionForNewAggregate() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null))
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null))
                     .expectEvents(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED)
+                            new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES)
                     )
                     .expectVersion(-1);
         }
@@ -199,7 +297,13 @@ class SimpleUserCommandBusTest {
         void eventStorePersistsUserRegisteredEvent() {
             UserCommandBusFixture testFixture = fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterUserCommand(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, PASSWORD, CORRELATION_ID.toString(), null));
+                    .when(new RegisterUserCommand(USER_ID,
+                            FIRST_NAME,
+                            LAST_NAME,
+                            EMAIL,
+                            PASSWORD,
+                            CORRELATION_ID.toString(),
+                            null));
 
             List<DomainEvent> events = testFixture.eventStore.getEventsForAggregate(USER_ID);
 
@@ -208,7 +312,8 @@ class SimpleUserCommandBusTest {
             }
 
             if (!(events.getFirst() instanceof UserRegisteredEvent)) {
-                throw new AssertionError("Expected UserRegisteredEvent but got " + events.getFirst().getClass().getSimpleName());
+                throw new AssertionError("Expected UserRegisteredEvent but got " + events.getFirst().getClass()
+                        .getSimpleName());
             }
         }
     }
@@ -225,11 +330,11 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
+                            new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES),
+                            new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
                     )
                     .when(new VerifyEmailCommand(USER_ID, token, CORRELATION_ID.toString(), null))
-                    .expectEvents(new UserEmailVerifiedEvent(USER_ID, null)); // null for timestamp (checked separately)
+                    .expectEvents(new UserEmailVerifiedEvent(USER_ID, null));
         }
 
         @Test
@@ -241,8 +346,8 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, correctToken, expiresAt)
+                            new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES),
+                            new VerificationTokenGeneratedEvent(USER_ID, correctToken, expiresAt)
                     )
                     .when(new VerifyEmailCommand(USER_ID, wrongToken, CORRELATION_ID.toString(), null))
                     .expectException(InvalidVerificationTokenException.class);
@@ -256,8 +361,8 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
+                            new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES),
+                            new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
                     )
                     .when(new VerifyEmailCommand(USER_ID, token, CORRELATION_ID.toString(), null))
                     .expectException(VerificationTokenExpiredException.class);
@@ -271,9 +376,9 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt),
-                        new UserEmailVerifiedEvent(USER_ID, LocalDateTime.now())
+                            new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES),
+                            new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt),
+                            new UserEmailVerifiedEvent(USER_ID, LocalDateTime.now())
                     )
                     .when(new VerifyEmailCommand(USER_ID, token, CORRELATION_ID.toString(), null))
                     .expectException(EmailAlreadyVerifiedException.class);
@@ -292,7 +397,7 @@ class SimpleUserCommandBusTest {
         @DisplayName("Given user without token, when VerifyEmailCommand, then InvalidUserStateException")
         void cannotVerifyEmailWithoutToken() {
             fixture()
-                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED))
+                    .given(new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES))
                     .when(new VerifyEmailCommand(USER_ID, "any-token", CORRELATION_ID.toString(), null))
                     .expectException(InvalidUserStateException.class);
         }
@@ -305,8 +410,8 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
+                            new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES),
+                            new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt)
                     )
                     .when(new VerifyEmailCommand(USER_ID, token, CORRELATION_ID.toString(), null))
                     .expectEvents(new UserEmailVerifiedEvent(USER_ID, null))
@@ -326,8 +431,8 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, oldToken, oldExpiresAt)
+                            new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES),
+                            new VerificationTokenGeneratedEvent(USER_ID, oldToken, oldExpiresAt)
                     )
                     .when(new ResendVerificationEmailCommand(USER_ID, CORRELATION_ID.toString(), null))
                     .expectEventTypes(VerificationTokenGeneratedEvent.class);
@@ -341,9 +446,9 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt),
-                        new UserEmailVerifiedEvent(USER_ID, LocalDateTime.now())
+                            new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES),
+                            new VerificationTokenGeneratedEvent(USER_ID, token, expiresAt),
+                            new UserEmailVerifiedEvent(USER_ID, LocalDateTime.now())
                     )
                     .when(new ResendVerificationEmailCommand(USER_ID, CORRELATION_ID.toString(), null))
                     .expectException(EmailAlreadyVerifiedException.class);
@@ -366,8 +471,8 @@ class SimpleUserCommandBusTest {
 
             fixture()
                     .given(
-                        new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED),
-                        new VerificationTokenGeneratedEvent(USER_ID, oldToken, oldExpiresAt)
+                            new UserRegisteredEvent(USER_ID, FIRST_NAME, LAST_NAME, EMAIL, UserStatus.NOT_VERIFIED, LocalDateTime.now(), ROLES),
+                            new VerificationTokenGeneratedEvent(USER_ID, oldToken, oldExpiresAt)
                     )
                     .when(new ResendVerificationEmailCommand(USER_ID, CORRELATION_ID.toString(), null))
                     .expectEventTypes(VerificationTokenGeneratedEvent.class)
@@ -383,7 +488,7 @@ class SimpleUserCommandBusTest {
      * Test fixture that uses SimpleUserCommandBus to dispatch commands.
      * This ensures that command validation happens before handler execution,
      * matching the production flow.
-     *
+     * <p>
      * BLACK BOX DESIGN:
      * - Creates its own EventTypeRegistry instance (not static)
      * - Tests are isolated - no shared state
@@ -394,7 +499,9 @@ class SimpleUserCommandBusTest {
         private final InMemoryEventStore eventStore = new InMemoryEventStore();
         private final InMemoryEventBus eventBus = new InMemoryEventBus();
         private final InMemoryUniqueEmailRepository uniqueEmailRepository = new InMemoryUniqueEmailRepository();
-        private final UserCommandHandler commandHandler = new UserCommandHandler(eventStore, eventBus, uniqueEmailRepository);
+        private final UserCommandHandler commandHandler = new UserCommandHandler(eventStore,
+                eventBus,
+                uniqueEmailRepository);
         private final SimpleUserCommandBus commandBus = new SimpleUserCommandBus(commandHandler, new LoggingCommandInterceptor());
 
         private String aggregateId;
@@ -457,7 +564,8 @@ class SimpleUserCommandBusTest {
 
         UserCommandBusFixture expectEvents(DomainEvent... expectedEvents) {
             if (caughtException != null) {
-                throw new AssertionError("Expected events but got exception: " + caughtException.getMessage(), caughtException);
+                throw new AssertionError("Expected events but got exception: " + caughtException.getMessage(),
+                        caughtException);
             }
 
             List<DomainEvent> publishedEvents = eventBus.getPublishedEvents();
@@ -488,7 +596,8 @@ class SimpleUserCommandBusTest {
 
         UserCommandBusFixture expectEventTypes(Class<? extends DomainEvent>... expectedEventTypes) {
             if (caughtException != null) {
-                throw new AssertionError("Expected events but got exception: " + caughtException.getMessage(), caughtException);
+                throw new AssertionError("Expected events but got exception: " + caughtException.getMessage(),
+                        caughtException);
             }
 
             List<DomainEvent> publishedEvents = eventBus.getPublishedEvents();

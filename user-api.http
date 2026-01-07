@@ -54,7 +54,7 @@ X-Correlation-ID: {{$uuid}}
 ###############################################
 
 ### 4. Get user by ID
-GET {{baseUrl}}/api/users/9566b57a-1e03-4366-b141-2afc7caf70ac
+GET {{baseUrl}}/api/users/b5cc77f8-ab97-45ea-a818-ae6fdfc7c4fe
 Accept: {{mediaTypeV1}}
 
 ### 5. Get another user by ID
@@ -66,7 +66,7 @@ GET {{baseUrl}}/api/users/user-003
 Accept: {{mediaTypeV1}}
 
 ###############################################
-# EMAIL VERIFICATION & AUTHENTICATION
+# EMAIL VERIFICATION
 ###############################################
 
 ### 7. Verify email with token (use token from registration email/logs)
@@ -103,6 +103,136 @@ X-Correlation-ID: {{correlationId}}
 
 {
   "userId": "user-already-verified"
+}
+
+###############################################
+# AUTHENTICATION (LOGIN, REFRESH, LOGOUT)
+###############################################
+
+### 12. Login with valid credentials
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{correlationId}}
+X-Forwarded-For: 192.168.1.100
+User-Agent: Mozilla/5.0 (Test Client)
+
+{
+  "email": "hamza00111@gmail.com",
+  "password": "11235813213455"
+}
+
+### 13. Login with another verified user
+# @name login2
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.101
+User-Agent: Mozilla/5.0 (Chrome/121.0)
+
+{
+  "email": "john.doe@example.com",
+  "password": "SecurePassword123"
+}
+
+### 14. Refresh access token
+# Use the refresh token from login response
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.100
+
+{
+  "refreshToken": "PASTE-REFRESH-TOKEN-HERE"
+}
+
+### 15. Logout (revoke refresh token)
+# Use the refresh token from login response
+POST {{baseUrl}}/api/auth/logout
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "refreshToken": "PASTE-REFRESH-TOKEN-HERE"
+}
+
+### 16. Login with invalid credentials (wrong password)
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.100
+User-Agent: Mozilla/5.0
+
+{
+  "email": "hamza00111@gmail.com",
+  "password": "WrongPassword"
+}
+
+### 17. Login with non-existent user
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.100
+User-Agent: Mozilla/5.0
+
+{
+  "email": "nonexistent@example.com",
+  "password": "SomePassword123"
+}
+
+### 18. Login with NOT_VERIFIED account (should return 403)
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.100
+User-Agent: Mozilla/5.0
+
+{
+  "email": "email.verify@example.com",
+  "password": "VerifyPassword123"
+}
+
+### 19. Refresh with expired token (should return 401)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.100
+
+{
+  "refreshToken": "EXPIRED-TOKEN"
+}
+
+### 20. Refresh with invalid token (should return 401)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.100
+
+{
+  "refreshToken": "invalid.token.here"
+}
+
+### 21. Try to reuse refresh token (token rotation attack detection)
+# Step 1: Login and get tokens
+# Step 2: Refresh token (get new tokens)
+# Step 3: Try to use old refresh token again (should revoke all tokens)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.100
+
+{
+  "refreshToken": "ALREADY-USED-REFRESH-TOKEN"
 }
 
 ###############################################
@@ -365,4 +495,135 @@ X-Correlation-ID: {{$uuid}}
 
 {
   "userId": "dbac0438-ec56-4634-827c-f6a465a9206b"
+}
+
+###############################################
+# Complete Authentication Workflow
+###############################################
+
+### Scenario 5: Complete Login/Refresh/Logout Flow
+# Step 1: Register a new user
+POST {{baseUrl}}/api/users
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: auth-flow-{{$timestamp}}
+
+{
+  "firstName": "Auth",
+  "lastName": "Test",
+  "email": "auth.test@example.com",
+  "password": "AuthPassword123"
+}
+
+### Step 2: Verify the user's email (get token from logs)
+GET {{baseUrl}}/api/auth/verify-email?userId=USER_ID_FROM_STEP1&token=TOKEN_FROM_LOGS
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+### Step 3: Login with verified user credentials
+# @name authFlowLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.200
+User-Agent: Mozilla/5.0 (Auth Flow Test)
+
+{
+  "email": "auth.test@example.com",
+  "password": "AuthPassword123"
+}
+
+### Step 4: Use access token to access protected resources (future implementation)
+# Authorization: Bearer {{authFlowLogin.response.body.accessToken}}
+
+### Step 5: Refresh access token before it expires
+# @name authFlowRefresh
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.200
+
+{
+  "refreshToken": "{{authFlowLogin.response.body.refreshToken}}"
+}
+
+### Step 6: Use new access token
+# Authorization: Bearer {{authFlowRefresh.response.body.accessToken}}
+
+### Step 7: Logout (revoke refresh token)
+POST {{baseUrl}}/api/auth/logout
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "refreshToken": "{{authFlowRefresh.response.body.refreshToken}}"
+}
+
+### Step 8: Try to use revoked refresh token (should fail with 401)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.200
+
+{
+  "refreshToken": "{{authFlowRefresh.response.body.refreshToken}}"
+}
+
+###############################################
+# Multi-Device Login Scenario
+###############################################
+
+### Scenario 6: Multi-Device Login (User logs in from multiple devices)
+# Device 1: Login
+# @name device1Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: device1-{{$timestamp}}
+X-Forwarded-For: 192.168.1.10
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Desktop)
+
+{
+  "email": "hamza00111@gmail.com",
+  "password": "11235813213455"
+}
+
+### Device 2: Login (same user, different device)
+# @name device2Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: device2-{{$timestamp}}
+X-Forwarded-For: 192.168.1.20
+User-Agent: Mozilla/5.0 (iPhone; Mobile)
+
+{
+  "email": "hamza00111@gmail.com",
+  "password": "11235813213455"
+}
+
+### Device 1: Refresh token (should work)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.10
+
+{
+  "refreshToken": "{{device1Login.response.body.refreshToken}}"
+}
+
+### Device 2: Refresh token (should also work independently)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{authMediaTypeV1}}
+Accept: {{authMediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+X-Forwarded-For: 192.168.1.20
+
+{
+  "refreshToken": "{{device2Login.response.body.refreshToken}}"
 }

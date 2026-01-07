@@ -2,6 +2,7 @@ package com.hsamid.bikerental.user.command.infrastructure.eventmapper;
 
 import com.hsamid.bikerental.avro.EventMetadata;
 import com.hsamid.bikerental.common.domain.DomainEvent;
+import com.hsamid.bikerental.common.valueobjects.user.UserRole;
 import com.hsamid.bikerental.common.valueobjects.user.UserStatus;
 import com.hsamid.bikerental.user.command.domain.events.*;
 import org.apache.avro.specific.SpecificRecord;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 /**
  * Maps domain events (JSON format for PostgreSQL) to Avro events (binary format for Kafka).
@@ -61,6 +63,8 @@ public class UserAvroEventMapper {
                 .setLastName(domain.getLastName())
                 .setEmail(domain.getEmail())
                 .setStatus(mapUserStatus(domain.getStatus()))
+                .setRoles(mapUserRoles(domain.getRoles()))
+                .setRegisteredAt(toInstant(domain.getRegisteredAt()))
                 .build();
     }
 
@@ -129,6 +133,15 @@ public class UserAvroEventMapper {
     }
 
     /**
+     * Map domain UserRole list to Avro UserRole list.
+     */
+    private List<com.hsamid.bikerental.avro.UserRole> mapUserRoles(List<UserRole> domainRoles) {
+        return domainRoles.stream()
+                .map(role -> com.hsamid.bikerental.avro.UserRole.valueOf(role.name()))
+                .toList();
+    }
+
+    /**
      * Convert LocalDateTime to Instant.
      * Avro's timestamp-millis logical type is automatically converted to java.time.Instant.
      */
@@ -179,7 +192,11 @@ public class UserAvroEventMapper {
                 toLocalDateTime(metadata.getOccurredOn()),
                 metadata.getEventVersion(),
                 metadata.getCorrelationId(),
-                metadata.getCausationId() != null ? metadata.getCausationId() : null
+                metadata.getCausationId(),
+                avro.getRegisteredAt() != null ? toLocalDateTime(avro.getRegisteredAt()) : null,
+                avro.getRoles().stream()
+                        .map(role -> UserRole.valueOf(role.name()))
+                        .toList()
         );
     }
 
