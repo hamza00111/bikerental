@@ -6,12 +6,8 @@ import com.hsamid.bikerental.common.domain.Command;
  * Sealed interface for all bike-related commands.
  */
 public sealed interface BikeCommand extends Command
-    permits
-        RegisterBikeCommand,
-        MarkBikeForMaintenanceCommand,
-        CompleteBikeMaintenanceCommand,
-        RetireBikeCommand,
-        UpdateBikeLocationCommand
+        permits CompleteBikeMaintenanceCommand, MarkBikeForMaintenanceCommand, RegisterBikeCommand, RetireBikeCommand,
+        UpdateBikeDetailsCommand, UpdateBikeLocationCommand, UpdateBikePricingCommand
 {
 
     /**

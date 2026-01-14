@@ -6,6 +6,7 @@ import com.hsamid.bikerental.common.idempotency.application.IdempotencyService;
 import com.hsamid.bikerental.common.idempotency.domain.CachedResponse;
 import com.hsamid.bikerental.common.idempotency.domain.IdempotencyKey;
 import com.hsamid.bikerental.common.idempotency.exceptions.InvalidIdempotencyKeyException;
+import com.hsamid.bikerental.common.valueobjects.Money;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import com.hsamid.bikerental.common.valueobjects.bike.Location;
 import jakarta.validation.Valid;
@@ -166,7 +167,12 @@ public class BikeCommandController {
         RegisterBikeCommand command = new RegisterBikeCommand(
                 bikeId,
                 request.bikeType(),
-                new Location(request.latitude(), request.longitude()),
+                new Location(request.longitude(), request.latitude()),
+                request.model(),
+                request.description(),
+                Money.of(request.pricePerHour().amount(), request.pricePerHour().currency()),
+                Money.of(request.pricePerDay().amount(), request.pricePerDay().currency()),
+                request.imageUrl(),
                 correlationId,
                 null
         );
@@ -320,13 +326,137 @@ public class BikeCommandController {
                 );
     }
 
+    /**
+     * Update bike details (model, description, imageUrl).
+     * PUT /api/bikes/{id}/details
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
+     */
+    @PutMapping(value = "/{id}/details", consumes = MEDIA_TYPE_V1, produces = MEDIA_TYPE_V1)
+    public Mono<ResponseEntity<BikeResponse>> updateBikeDetails(
+            @PathVariable("id") String bikeId,
+            @Valid @RequestBody UpdateBikeDetailsRequest request,
+            @RequestHeader(value = X_CORRELATION_ID, required = false) String correlationId) {
+
+        String finalCorrelationId = correlationId != null ? correlationId : UUID.randomUUID().toString();
+
+        log.info("Received request to update bike details [bikeId={}, correlationId={}]",
+                bikeId, finalCorrelationId);
+
+        UpdateBikeDetailsCommand command = new UpdateBikeDetailsCommand(
+                bikeId,
+                request.model(),
+                request.description(),
+                request.imageUrl(),
+                finalCorrelationId,
+                null
+        );
+
+        return Mono.fromRunnable(() -> commandBus.dispatch(command))
+                .subscribeOn(Schedulers.boundedElastic())
+                .then(Mono.defer(() -> {
+                    BikeResponse responseBody = new BikeResponse(
+                            bikeId,
+                            "Bike details updated successfully"
+                    );
+
+                    return Mono.just(ResponseEntity.ok(responseBody));
+                }))
+                .doOnSuccess(response ->
+                        log.info("Successfully updated bike details: {} [correlationId={}]",
+                                bikeId, finalCorrelationId)
+                );
+    }
+
+    /**
+     * Update bike pricing.
+     * PUT /api/bikes/{id}/pricing
+     * Version: 1 (Accept: application/vnd.bikerental.bike-v1+json)
+     */
+    @PutMapping(value = "/{id}/pricing", consumes = MEDIA_TYPE_V1, produces = MEDIA_TYPE_V1)
+    public Mono<ResponseEntity<BikeResponse>> updateBikePricing(
+            @PathVariable("id") String bikeId,
+            @Valid @RequestBody UpdateBikePricingRequest request,
+            @RequestHeader(value = X_CORRELATION_ID, required = false) String correlationId) {
+
+        String finalCorrelationId = correlationId != null ? correlationId : UUID.randomUUID().toString();
+
+        log.info("Received request to update bike pricing [bikeId={}, correlationId={}]",
+                bikeId, finalCorrelationId);
+
+        UpdateBikePricingCommand command = new UpdateBikePricingCommand(
+                bikeId,
+                Money.of(request.pricePerHour().amount(), request.pricePerHour().currency()),
+                Money.of(request.pricePerDay().amount(), request.pricePerDay().currency()),
+                finalCorrelationId,
+                null
+        );
+
+        return Mono.fromRunnable(() -> commandBus.dispatch(command))
+                .subscribeOn(Schedulers.boundedElastic())
+                .then(Mono.defer(() -> {
+                    BikeResponse responseBody = new BikeResponse(
+                            bikeId,
+                            "Bike pricing updated successfully"
+                    );
+
+                    return Mono.just(ResponseEntity.ok(responseBody));
+                }))
+                .doOnSuccess(response ->
+                        log.info("Successfully updated bike pricing: {} [correlationId={}]",
+                                bikeId, finalCorrelationId)
+                );
+    }
+
     public record RegisterBikeRequest(
             @NotNull(message = "Bike type must not be null")
             BikeType bikeType,
 
             double latitude,
 
-            double longitude
+            double longitude,
+
+            @NotNull(message = "Model must not be null")
+            String model,
+
+            @NotNull(message = "Description must not be null")
+            String description,
+
+            @NotNull(message = "Price per hour must not be null")
+            PriceRequest pricePerHour,
+
+            @NotNull(message = "Price per day must not be null")
+            PriceRequest pricePerDay,
+
+            String imageUrl
+    ) {
+    }
+
+    public record PriceRequest(
+            @NotNull(message = "Amount must not be null")
+            Double amount,
+
+            @NotNull(message = "Currency must not be null")
+            String currency
+    ) {
+    }
+
+    public record UpdateBikeDetailsRequest(
+            @NotNull(message = "Model must not be null")
+            String model,
+
+            @NotNull(message = "Description must not be null")
+            String description,
+
+            String imageUrl
+    ) {
+    }
+
+    public record UpdateBikePricingRequest(
+            @NotNull(message = "Price per hour must not be null")
+            PriceRequest pricePerHour,
+
+            @NotNull(message = "Price per day must not be null")
+            PriceRequest pricePerDay
     ) {
     }
 

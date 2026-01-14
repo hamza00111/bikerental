@@ -63,5 +63,23 @@
         "doc": "Longitude coordinate (-180 to 180)"
       }
     ]
+  },
+  {
+    "type": "record",
+    "name": "Money",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "Money value with currency",
+    "fields": [
+      {
+        "name": "amount",
+        "type": "double",
+        "doc": "Amount of money"
+      },
+      {
+        "name": "currency",
+        "type": "string",
+        "doc": "Currency code (ISO 4217)"
+      }
+    ]
   }
 ]

@@ -227,7 +227,6 @@ public class MessageLogger {
         log.error("║ Retry Count: {}", retryCount);
         log.error("║ Error: {}", exception.getMessage());
         if (log.isDebugEnabled()) {
-            // Only log full payload at DEBUG level to avoid cluttering production logs
             log.error("║ Event Payload: {}", event);
         }
         log.error("╚════════════════════");

@@ -7,6 +7,11 @@ import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 /**
  * Global security configuration for the Bike Rental application (WebFlux/Reactive).
@@ -34,26 +39,48 @@ public class SecurityConfiguration {
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         return http
-            // Disable CSRF for stateless API (re-enable with proper token handling in production)
-            .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                .csrf(ServerHttpSecurity.CsrfSpec::disable)
 
-            // Authorization rules - permit all for development
-            .authorizeExchange(exchange -> exchange
-                .anyExchange().permitAll()
-            )
+                // Enable CORS with the configuration source defined below
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
-            // Disable form login (building a stateless REST API)
-            .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
+                .authorizeExchange(exchange -> exchange
+                        .anyExchange().permitAll()
+                )
 
-            // Disable HTTP Basic (will use JWT tokens in production)
-            .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
+                .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
 
-            // Disable default logout
-            .logout(ServerHttpSecurity.LogoutSpec::disable)
+                .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
 
-            // Disable authentication entry point
-            .anonymous(ServerHttpSecurity.AnonymousSpec::disable)
+                .logout(ServerHttpSecurity.LogoutSpec::disable)
 
-            .build();
+                .anonymous(ServerHttpSecurity.AnonymousSpec::disable)
+
+                .build();
     }
+
+    /**
+     * CORS configuration source for reactive stack.
+     * Allows frontend (localhost:3000) to make cross-origin requests.
+     *
+     * TODO: In production, replace with actual frontend domain(s).
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        // Allow common frontend dev server ports: 3000 (React), 5173 (Vite), 8080 (backend)
+        config.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173", "http://localhost:8080"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+        config.setAllowedHeaders(List.of("*"));
+        config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
+
+        // Expose headers so frontend can read them
+        config.setExposedHeaders(List.of("Location", "X-Correlation-ID", "Idempotency-Key"));
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
+    }
+
 }

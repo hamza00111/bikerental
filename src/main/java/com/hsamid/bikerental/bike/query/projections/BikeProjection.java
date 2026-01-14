@@ -4,6 +4,7 @@ import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.bike.query.readmodel.BikeReadModel;
 import com.hsamid.bikerental.bike.query.repository.BikeReadRepository;
 import com.hsamid.bikerental.common.messaging.EventHandler;
+import com.hsamid.bikerental.common.valueobjects.GeoLocation;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,6 +43,8 @@ public class BikeProjection implements EventHandler<BikeEvent> {
             case BikeMaintenanceCompletedEvent e -> on(e);
             case BikeRetiredEvent e -> on(e);
             case BikeLocationUpdatedEvent e -> on(e);
+            case BikeDetailsUpdatedEvent e -> on(e);
+            case BikePricingUpdatedEvent e -> on(e);
         }
     }
 
@@ -51,12 +54,23 @@ public class BikeProjection implements EventHandler<BikeEvent> {
     public void on(BikeRegisteredEvent event) {
         log.info("Projecting BikeRegisteredEvent for bike: {}", event.getBikeId());
 
+        double latitude = event.getLocation().latitude();
+        double longitude = event.getLocation().longitude();
+
         BikeReadModel readModel = BikeReadModel.builder()
                 .bikeId(event.getBikeId())
                 .bikeType(event.getBikeType())
-                .latitude(event.getLocation().latitude())
-                .longitude(event.getLocation().longitude())
-                .status(BikeStatus.AVAILABLE)
+                .latitude(latitude)
+                .longitude(longitude)
+                .location(new GeoLocation(longitude, latitude))
+                .status(event.getStatus())
+                .model(event.getModel())
+                .description(event.getDescription())
+                .pricePerHour(event.getPricePerHour().amount())
+                .pricePerDay(event.getPricePerDay().amount())
+                .currency(event.getPricePerHour().currency())
+                .averageRating(0.0)
+                .totalReviews(0)
                 .totalRentals(0)
                 .build();
 
@@ -71,8 +85,12 @@ public class BikeProjection implements EventHandler<BikeEvent> {
         BikeReadModel readModel = readRepository.findById(event.getBikeId())
                 .orElseThrow(() -> new IllegalStateException("Bike not found: " + event.getBikeId()));
 
-        readModel.setLatitude(event.getLatitude());
-        readModel.setLongitude(event.getLongitude());
+        double latitude = event.getLatitude();
+        double longitude = event.getLongitude();
+
+        readModel.setLatitude(latitude);
+        readModel.setLongitude(longitude);
+        readModel.setLocation(new GeoLocation(longitude, latitude));
 
         readRepository.save(readModel);
 
@@ -94,6 +112,9 @@ public class BikeProjection implements EventHandler<BikeEvent> {
         log.info("Successfully updated bike status to MAINTENANCE for bike: {}", event.getBikeId());
     }
 
+    /**
+     * Handle BikeMaintenanceCompletedEvent by updating bike status.
+     */
     public void on(BikeMaintenanceCompletedEvent event) {
         log.info("Projecting BikeMaintenanceCompletedEvent for bike: {}", event.getBikeId());
 
@@ -113,5 +134,27 @@ public class BikeProjection implements EventHandler<BikeEvent> {
         readModel.setStatus(BikeStatus.RETIRED);
         readRepository.save(readModel);
         log.info("Successfully updated bike status to RETIRED for bike: {}", event.getBikeId());
+    }
+
+    public void on(BikePricingUpdatedEvent event) {
+        log.info("Projecting BikePricingUpdatedEvent for bike: {}", event.getBikeId());
+        BikeReadModel readModel = readRepository.findById(event.getBikeId())
+                .orElseThrow(() -> new IllegalStateException("Bike not found: " + event.getBikeId()));
+        readModel.setPricePerHour(event.getPricePerHour().amount());
+        readModel.setPricePerDay(event.getPricePerDay().amount());
+        readModel.setCurrency(event.getPricePerHour().currency());
+        readRepository.save(readModel);
+        log.info("Successfully updated bike pricing for bike: {}", event.getBikeId());
+    }
+
+    public void on(BikeDetailsUpdatedEvent event) {
+        log.info("Projecting BikeDetailsUpdatedEvent for bike: {}", event.getBikeId());
+        BikeReadModel readModel = readRepository.findById(event.getBikeId())
+                .orElseThrow(() -> new IllegalStateException("Bike not found: " + event.getBikeId()));
+        readModel.setModel(event.getModel());
+        readModel.setDescription(event.getDescription());
+        readModel.setImageUrl(event.getImageUrl());
+        readRepository.save(readModel);
+        log.info("Successfully updated bike details for bike: {}", event.getBikeId());
     }
 }

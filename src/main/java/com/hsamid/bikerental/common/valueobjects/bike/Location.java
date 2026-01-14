@@ -7,11 +7,10 @@ import com.hsamid.bikerental.bike.command.domain.exception.InvalidLocationExcept
 /**
  * Value object representing a GPS location.
  */
-public record Location(double latitude, double longitude) {
+public record Location(double longitude, double latitude) {
     @JsonCreator
     public Location(
-            @JsonProperty("latitude") double latitude,
-            @JsonProperty("longitude") double longitude) {
+            @JsonProperty("longitude") double longitude, @JsonProperty("latitude") double latitude) {
         validate(latitude, longitude);
         this.latitude = latitude;
         this.longitude = longitude;
