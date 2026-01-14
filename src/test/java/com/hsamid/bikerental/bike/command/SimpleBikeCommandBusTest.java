@@ -13,6 +13,7 @@ import com.hsamid.bikerental.common.domain.Command;
 import com.hsamid.bikerental.common.domain.DomainEvent;
 import com.hsamid.bikerental.common.domain.EventStore;
 import com.hsamid.bikerental.common.domain.exception.AggregateNotFoundException;
+import com.hsamid.bikerental.common.valueobjects.Money;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import com.hsamid.bikerental.common.valueobjects.bike.Location;
 import org.jspecify.annotations.NonNull;
@@ -28,7 +29,12 @@ class SimpleBikeCommandBusTest {
 
     private static final String BIKE_ID = "bikeId-1234";
     private static final BikeType CITY_BIKE = BikeType.CITY;
-    private static final Location AMSTERDAM = new Location(52.3676, 4.9041);
+    private static final Location AMSTERDAM = new Location(4.9041, 52.3676);
+    private static final String MODEL = "City Cruiser 3000";
+    private static final String DESCRIPTION = "Comfortable city bike with basket";
+    private static final Money PRICE_PER_HOUR = Money.of(5.0, "EUR");
+    private static final Money PRICE_PER_DAY = Money.of(30.0, "EUR");
+    private static final String IMAGE_URL = "https://example.com/bike.jpg";
     private static final UUID CORRELATION_ID = UUID.randomUUID();
 
     @Nested
@@ -40,7 +46,7 @@ class SimpleBikeCommandBusTest {
         void canRegisterBike() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
+                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL, CORRELATION_ID.toString(), null))
                     .expectEvents(getBikeRegisteredEvent());
         }
 
@@ -49,7 +55,7 @@ class SimpleBikeCommandBusTest {
         void cannotRegisterBikeTwice() {
             fixture()
                     .given(getBikeRegisteredEvent())
-                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
+                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL, CORRELATION_ID.toString(), null))
                     .expectException(BikeAlreadyExistsException.class);
         }
 
@@ -58,7 +64,7 @@ class SimpleBikeCommandBusTest {
         void cannotRegisterBikeWithNullId() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterBikeCommand(null, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
+                    .when(new RegisterBikeCommand(null, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL, CORRELATION_ID.toString(), null))
                     .expectException(IllegalArgumentException.class);
         }
 
@@ -67,13 +73,49 @@ class SimpleBikeCommandBusTest {
         void cannotRegisterBikeWithNullType() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterBikeCommand(BIKE_ID, null, AMSTERDAM, CORRELATION_ID.toString(), null))
+                    .when(new RegisterBikeCommand(BIKE_ID, null, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL, CORRELATION_ID.toString(), null))
+                    .expectException(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("Given null model, when RegisterBikeCommand, then IllegalArgumentException")
+        void cannotRegisterBikeWithNullModel() {
+            fixture()
+                    .givenNoPriorActivity()
+                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, null, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL, CORRELATION_ID.toString(), null))
+                    .expectException(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("Given null pricePerHour, when RegisterBikeCommand, then IllegalArgumentException")
+        void cannotRegisterBikeWithNullPricePerHour() {
+            fixture()
+                    .givenNoPriorActivity()
+                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, null, PRICE_PER_DAY, IMAGE_URL, CORRELATION_ID.toString(), null))
+                    .expectException(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("Given null pricePerDay, when RegisterBikeCommand, then IllegalArgumentException")
+        void cannotRegisterBikeWithNullPricePerDay() {
+            fixture()
+                    .givenNoPriorActivity()
+                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, null, IMAGE_URL, CORRELATION_ID.toString(), null))
                     .expectException(IllegalArgumentException.class);
         }
     }
 
     private static @NonNull BikeRegisteredEvent getBikeRegisteredEvent() {
-        return new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM);
+        return new BikeRegisteredEvent(
+                BIKE_ID,
+                CITY_BIKE,
+                AMSTERDAM,
+                MODEL,
+                DESCRIPTION,
+                PRICE_PER_HOUR,
+                PRICE_PER_DAY,
+                IMAGE_URL
+        );
     }
 
     @Nested
@@ -296,7 +338,7 @@ class SimpleBikeCommandBusTest {
         void usesMinusOneVersionForNewAggregate() {
             fixture()
                     .givenNoPriorActivity()
-                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, CORRELATION_ID.toString(), null))
+                    .when(new RegisterBikeCommand(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL, CORRELATION_ID.toString(), null))
                     .expectEvents(getBikeRegisteredEvent())
                     .expectVersion(-1);
         }
@@ -338,6 +380,10 @@ class SimpleBikeCommandBusTest {
                     this.aggregateId = retiredEvent.getBikeId();
                 } else if (events[0] instanceof BikeLocationUpdatedEvent locationUpdatedEvent) {
                     this.aggregateId = locationUpdatedEvent.getBikeId();
+                } else if (events[0] instanceof BikeDetailsUpdatedEvent detailsUpdatedEvent) {
+                    this.aggregateId = detailsUpdatedEvent.getBikeId();
+                } else if (events[0] instanceof BikePricingUpdatedEvent pricingUpdatedEvent) {
+                    this.aggregateId = pricingUpdatedEvent.getBikeId();
                 }
 
                 eventStore.givenEvents(aggregateId, List.of(events));
@@ -435,6 +481,11 @@ class SimpleBikeCommandBusTest {
                     assertEqual("bikeId", exp.getBikeId(), act.getBikeId());
                     assertEqual("bikeType", exp.getBikeType(), act.getBikeType());
                     assertEqual("location", exp.getLocation(), act.getLocation());
+                    assertEqual("model", exp.getModel(), act.getModel());
+                    assertEqual("description", exp.getDescription(), act.getDescription());
+                    assertEqual("pricePerHour", exp.getPricePerHour(), act.getPricePerHour());
+                    assertEqual("pricePerDay", exp.getPricePerDay(), act.getPricePerDay());
+                    assertEqual("imageUrl", exp.getImageUrl(), act.getImageUrl());
                 }
                 case BikeLocationUpdatedEvent exp -> {
                     BikeLocationUpdatedEvent act = (BikeLocationUpdatedEvent) actual;
@@ -453,6 +504,19 @@ class SimpleBikeCommandBusTest {
                 case BikeRetiredEvent exp -> {
                     BikeRetiredEvent act = (BikeRetiredEvent) actual;
                     assertEqual("bikeId", exp.getBikeId(), act.getBikeId());
+                }
+                case BikeDetailsUpdatedEvent exp -> {
+                    BikeDetailsUpdatedEvent act = (BikeDetailsUpdatedEvent) actual;
+                    assertEqual("bikeId", exp.getBikeId(), act.getBikeId());
+                    assertEqual("model", exp.getModel(), act.getModel());
+                    assertEqual("description", exp.getDescription(), act.getDescription());
+                    assertEqual("imageUrl", exp.getImageUrl(), act.getImageUrl());
+                }
+                case BikePricingUpdatedEvent exp -> {
+                    BikePricingUpdatedEvent act = (BikePricingUpdatedEvent) actual;
+                    assertEqual("bikeId", exp.getBikeId(), act.getBikeId());
+                    assertEqual("pricePerHour", exp.getPricePerHour(), act.getPricePerHour());
+                    assertEqual("pricePerDay", exp.getPricePerDay(), act.getPricePerDay());
                 }
                 default -> throw new IllegalArgumentException("Unknown event type: " + expected.getClass());
             }

@@ -4,6 +4,7 @@ import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.bike.command.domain.exception.InvalidBikeStateException;
 import com.hsamid.bikerental.common.domain.AggregateRoot;
 import com.hsamid.bikerental.common.domain.DomainEvent;
+import com.hsamid.bikerental.common.valueobjects.Money;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import com.hsamid.bikerental.common.valueobjects.bike.Location;
@@ -22,6 +23,13 @@ public class Bike extends AggregateRoot {
     private BikeType bikeType;
     private Location location;
     private BikeStatus status;
+    private String model;
+    private String description;
+    private Money pricePerHour;
+    private Money pricePerDay;
+    private Double averageRating;
+    private Integer totalReviews;
+    private String imageUrl;
 
     /**
      * Private constructor - forces use of static factory methods.
@@ -43,22 +51,25 @@ public class Bike extends AggregateRoot {
      * @param location Initial GPS location
      * @return New Bike aggregate with BikeRegisteredEvent applied
      */
-    public static Bike register(String bikeId, BikeType bikeType, Location location) {
-        if (bikeId == null) {
-            throw new IllegalArgumentException("Bike ID cannot be null");
-        }
-        if (bikeType == null) {
-            throw new IllegalArgumentException("Bike type cannot be null");
-        }
-        if (location == null) {
-            throw new IllegalArgumentException("Location cannot be null");
-        }
-        if (bikeId.isBlank()) {
-            throw new IllegalArgumentException("Bike ID cannot be empty");
-        }
-
+    public static Bike register(String bikeId,
+                                BikeType bikeType,
+                                Location location,
+                                String model,
+                                String description,
+                                Money pricePerHour,
+                                Money pricePerDay,
+                                String imageUrl) {
         Bike bike = new Bike(bikeId);
-        bike.applyEvent(new BikeRegisteredEvent(bikeId, bikeType, location));
+        bike.applyEvent(new BikeRegisteredEvent(
+                bikeId,
+                bikeType,
+                location,
+                model,
+                description,
+                pricePerHour,
+                pricePerDay,
+                imageUrl
+        ));
         return bike;
     }
 
@@ -145,6 +156,48 @@ public class Bike extends AggregateRoot {
     }
 
     /**
+     * Update the pricing of the bike.
+     * @param newPricePerHour new hourly price
+     * @param newPricePerDay new daily price
+     */
+    public void updatePricing(
+            Money newPricePerHour,
+            Money newPricePerDay
+    ) {
+        if (status == BikeStatus.RETIRED) {
+            throw new InvalidBikeStateException(
+                    bikeId,
+                    status,
+                    "update pricing",
+                    "Cannot update pricing of retired bike"
+            );
+        }
+
+        BikePricingUpdatedEvent event = new BikePricingUpdatedEvent(
+                bikeId,
+                newPricePerHour,
+                newPricePerDay
+        );
+        applyEvent(event);
+    }
+
+    public void updateDetails(String model,
+                              String description,
+                              String imageUrl) {
+        if (status == BikeStatus.RETIRED) {
+            throw new InvalidBikeStateException(
+                    bikeId,
+                    status,
+                    "update details",
+                    "Cannot update details of retired bike"
+            );
+        }
+
+        BikeDetailsUpdatedEvent event = new BikeDetailsUpdatedEvent(bikeId, model, description, imageUrl);
+        applyEvent(event);
+    }
+
+    /**
      * * Update the GPS location of the bike.
      */
     public void updateLocation(double longitude, double latitude) {
@@ -182,6 +235,8 @@ public class Bike extends AggregateRoot {
             case BikeMaintenanceCompletedEvent e -> apply(e);
             case BikeRetiredEvent e -> apply(e);
             case BikeLocationUpdatedEvent e -> apply(e);
+            case BikePricingUpdatedEvent e -> apply(e);
+            case BikeDetailsUpdatedEvent e -> apply(e);
         }
     }
 
@@ -194,6 +249,13 @@ public class Bike extends AggregateRoot {
         this.bikeType = event.getBikeType();
         this.location = event.getLocation();
         this.status = BikeStatus.AVAILABLE;
+        this.model = event.getModel();
+        this.description = event.getDescription();
+        this.pricePerHour = event.getPricePerHour();
+        this.pricePerDay = event.getPricePerDay();
+        this.imageUrl = event.getImageUrl();
+        this.averageRating = 0.0;
+        this.totalReviews = 0;
     }
 
     private void apply(BikeMarkedForMaintenanceEvent event) {
@@ -209,7 +271,18 @@ public class Bike extends AggregateRoot {
     }
 
     private void apply(BikeLocationUpdatedEvent event) {
-        this.location = new Location(event.getLatitude(), event.getLongitude());
+        this.location = new Location(event.getLongitude(), event.getLatitude());
+    }
+
+    private void apply(BikePricingUpdatedEvent event) {
+        this.pricePerHour = event.getPricePerHour();
+        this.pricePerDay = event.getPricePerDay();
+    }
+
+    private void apply(BikeDetailsUpdatedEvent event) {
+        this.model = event.getModel();
+        this.description = event.getDescription();
+        this.imageUrl = event.getImageUrl();
     }
 
 }

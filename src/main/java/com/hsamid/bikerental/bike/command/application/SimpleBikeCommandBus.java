@@ -82,6 +82,8 @@ public class SimpleBikeCommandBus implements CommandBus {
             case CompleteBikeMaintenanceCommand cmd -> bikeHandler.handleCompleteMaintenance(cmd);
             case RetireBikeCommand cmd -> bikeHandler.handleRetireBikeCommand(cmd);
             case UpdateBikeLocationCommand cmd -> bikeHandler.handleUpdateBikeLocation(cmd);
+            case UpdateBikePricingCommand cmd -> bikeHandler.handleUpdateBikePricingCommand(cmd);
+            case UpdateBikeDetailsCommand cmd -> bikeHandler.handleUpdateBikeDetailsCommand(cmd);
         }
     }
 }

@@ -4,6 +4,7 @@ import com.hsamid.bikerental.bike.command.domain.Bike;
 import com.hsamid.bikerental.bike.command.domain.events.*;
 import com.hsamid.bikerental.bike.command.domain.exception.InvalidBikeStateException;
 import com.hsamid.bikerental.common.domain.DomainEvent;
+import com.hsamid.bikerental.common.valueobjects.Money;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeStatus;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import com.hsamid.bikerental.common.valueobjects.bike.Location;
@@ -15,15 +16,21 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Bike Aggregate Unit Tests")
 class BikeTest {
 
     private static final String BIKE_ID = "bike-123";
     private static final BikeType CITY_BIKE = BikeType.CITY;
-    private static final Location AMSTERDAM = new Location(52.3676, 4.9041);
-    private static final Location ROTTERDAM = new Location(51.9225, 4.47917);
+    private static final Location AMSTERDAM = new Location(4.9041, 52.3676);
+    private static final Location ROTTERDAM = new Location(4.47917, 51.9225);
+    private static final String MODEL = "Test Model";
+    private static final String DESCRIPTION = "Test Description";
+    private static final Money PRICE_PER_HOUR = new Money(5.00, "EUR");
+    private static final Money PRICE_PER_DAY = new Money(25.00, "EUR");
+    private static final String IMAGE_URL = "https://example.com/bike.jpg";
 
     @Nested
     @DisplayName("Register Bike")
@@ -33,7 +40,7 @@ class BikeTest {
         @DisplayName("Given valid parameters, when registering bike, then BikeRegisteredEvent is generated")
         void canRegisterBike() {
             // When
-            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM);
+            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
 
             // Then
             assertThat(bike.getBikeId()).isEqualTo(BIKE_ID);
@@ -54,7 +61,7 @@ class BikeTest {
         @Test
         @DisplayName("Given null bikeId, when registering bike, then IllegalArgumentException")
         void cannotRegisterBikeWithNullId() {
-            assertThatThrownBy(() -> Bike.register(null, CITY_BIKE, AMSTERDAM))
+            assertThatThrownBy(() -> Bike.register(null, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Bike ID cannot be null");
         }
@@ -62,11 +69,11 @@ class BikeTest {
         @Test
         @DisplayName("Given blank bikeId, when registering bike, then IllegalArgumentException")
         void cannotRegisterBikeWithBlankId() {
-            assertThatThrownBy(() -> Bike.register("", CITY_BIKE, AMSTERDAM))
+            assertThatThrownBy(() -> Bike.register("", CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Bike ID cannot be empty");
 
-            assertThatThrownBy(() -> Bike.register("   ", CITY_BIKE, AMSTERDAM))
+            assertThatThrownBy(() -> Bike.register("   ", CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Bike ID cannot be empty");
         }
@@ -74,7 +81,7 @@ class BikeTest {
         @Test
         @DisplayName("Given null bikeType, when registering bike, then IllegalArgumentException")
         void cannotRegisterBikeWithNullType() {
-            assertThatThrownBy(() -> Bike.register(BIKE_ID, null, AMSTERDAM))
+            assertThatThrownBy(() -> Bike.register(BIKE_ID, null, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Bike type cannot be null");
         }
@@ -82,7 +89,7 @@ class BikeTest {
         @Test
         @DisplayName("Given null location, when registering bike, then IllegalArgumentException")
         void cannotRegisterBikeWithNullLocation() {
-            assertThatThrownBy(() -> Bike.register(BIKE_ID, CITY_BIKE, null))
+            assertThatThrownBy(() -> Bike.register(BIKE_ID, CITY_BIKE, null, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Location cannot be null");
         }
@@ -90,13 +97,13 @@ class BikeTest {
         @Test
         @DisplayName("Given different bike types, when registering bikes, then correct type is set")
         void canRegisterDifferentBikeTypes() {
-            Bike mountainBike = Bike.register(BIKE_ID, BikeType.MOUNTAIN, AMSTERDAM);
+            Bike mountainBike = Bike.register(BIKE_ID, BikeType.MOUNTAIN, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
             assertThat(mountainBike.getBikeType()).isEqualTo(BikeType.MOUNTAIN);
 
-            Bike electricBike = Bike.register(BIKE_ID, BikeType.ELECTRIC, AMSTERDAM);
+            Bike electricBike = Bike.register(BIKE_ID, BikeType.ELECTRIC, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
             assertThat(electricBike.getBikeType()).isEqualTo(BikeType.ELECTRIC);
 
-            Bike kidsBike = Bike.register(BIKE_ID, BikeType.KIDS, AMSTERDAM);
+            Bike kidsBike = Bike.register(BIKE_ID, BikeType.KIDS, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
             assertThat(kidsBike.getBikeType()).isEqualTo(BikeType.KIDS);
         }
     }
@@ -110,7 +117,7 @@ class BikeTest {
         void canRehydrateBikeFromEventHistory() {
             // Given
             List<DomainEvent> history = List.of(
-                    new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM)
+                    new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL)
             );
 
             // When
@@ -129,7 +136,7 @@ class BikeTest {
         void canRehydrateBikeFromMultipleEvents() {
             // Given
             List<DomainEvent> history = List.of(
-                    new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                    new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL),
                     new BikeMarkedForMaintenanceEvent(BIKE_ID),
                     new BikeMaintenanceCompletedEvent(BIKE_ID),
                     new BikeLocationUpdatedEvent(BIKE_ID, ROTTERDAM.longitude(), ROTTERDAM.latitude())
@@ -171,7 +178,7 @@ class BikeTest {
     }
 
     private static @NonNull BikeRegisteredEvent givenRegisteredBike() {
-        return new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM);
+        return new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
     }
 
     @Nested
@@ -182,7 +189,7 @@ class BikeTest {
         @DisplayName("Given available bike, when marking for maintenance, then BikeMarkedForMaintenanceEvent is generated")
         void canMarkAvailableBikeForMaintenance() {
             // Given
-            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM);
+            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
             bike.markEventsAsCommitted();
 
             // When
@@ -270,7 +277,7 @@ class BikeTest {
         @DisplayName("Given available bike, when completing maintenance, then InvalidBikeStateException")
         void cannotCompleteMaintenanceForAvailableBike() {
             // Given
-            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM);
+            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
 
             // When/Then
             assertThatThrownBy(bike::completeMaintenance)
@@ -310,7 +317,7 @@ class BikeTest {
     }
 
     private static @NonNull Bike registerBike() {
-        return Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM);
+        return Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
     }
 
     @Nested
@@ -321,7 +328,7 @@ class BikeTest {
         @DisplayName("Given available bike, when retiring, then BikeRetiredEvent is generated")
         void canRetireAvailableBike() {
             // Given
-            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM);
+            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
             bike.markEventsAsCommitted();
 
             // When
@@ -377,7 +384,7 @@ class BikeTest {
         @DisplayName("Given available bike, when updating location, then BikeLocationUpdatedEvent is generated")
         void canUpdateLocationForAvailableBike() {
             // Given
-            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM);
+            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
             bike.markEventsAsCommitted();
 
             // When
@@ -429,14 +436,14 @@ class BikeTest {
         @DisplayName("Given bike, when updating location multiple times, then location is always current")
         void canUpdateLocationMultipleTimes() {
             // Given
-            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM);
+            Bike bike = Bike.register(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL);
             bike.markEventsAsCommitted();
 
             // When
             bike.updateLocation(ROTTERDAM.longitude(), ROTTERDAM.latitude());
             bike.markEventsAsCommitted();
 
-            Location utrecht = new Location(52.0907, 5.1214);
+            Location utrecht = new Location(5.1214, 52.0907);
             bike.updateLocation(utrecht.longitude(), utrecht.latitude());
 
             // Then
@@ -478,7 +485,7 @@ class BikeTest {
         void bikeFromHistoryHasNoUncommittedEvents() {
             // Given
             List<DomainEvent> history = List.of(
-                    new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                    new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL),
                     new BikeMarkedForMaintenanceEvent(BIKE_ID)
             );
 
@@ -494,7 +501,7 @@ class BikeTest {
         void aggregateVersionIncrementsWithEvents() {
             // Given
             List<DomainEvent> history = List.of(
-                    new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM),
+                    new BikeRegisteredEvent(BIKE_ID, CITY_BIKE, AMSTERDAM, MODEL, DESCRIPTION, PRICE_PER_HOUR, PRICE_PER_DAY, IMAGE_URL),
                     new BikeMarkedForMaintenanceEvent(BIKE_ID),
                     new BikeMaintenanceCompletedEvent(BIKE_ID)
             );

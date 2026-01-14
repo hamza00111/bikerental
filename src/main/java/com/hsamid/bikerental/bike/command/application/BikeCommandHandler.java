@@ -38,7 +38,12 @@ public class BikeCommandHandler extends CommandHandler<String> {
         Bike bike = Bike.register(
                 command.bikeId(),
                 command.bikeType(),
-                command.location()
+                command.location(),
+                command.model(),
+                command.description(),
+                command.pricePerHour(),
+                command.pricePerDay(),
+                command.imageUrl()
         );
         persistAndPublishEvents(command.bikeId(), bike, -1);
 
@@ -78,6 +83,22 @@ public class BikeCommandHandler extends CommandHandler<String> {
         bike.retire();
         persistAndPublishEvents(command.bikeId(), bike, bike.getVersion());
         log.info("Successfully retired bike: {}", command.bikeId());
+    }
+
+    public void handleUpdateBikePricingCommand(UpdateBikePricingCommand command) {
+        log.info("Handling UpdateBikePricingCommand for bike: {}", command.bikeId());
+        Bike bike = loadBikeFromHistory(command.bikeId());
+        bike.updatePricing(command.pricePerHour(), command.pricePerDay());
+        persistAndPublishEvents(command.bikeId(), bike, bike.getVersion());
+        log.info("Successfully updated bike pricing: {}", command.bikeId());
+    }
+
+    public void handleUpdateBikeDetailsCommand(UpdateBikeDetailsCommand command) {
+        log.info("Handling UpdateBikeDetailsCommand for bike: {}", command.bikeId());
+        Bike bike = loadBikeFromHistory(command.bikeId());
+        bike.updateDetails(command.model(), command.description(), command.imageUrl());
+        persistAndPublishEvents(command.bikeId(), bike, bike.getVersion());
+        log.info("Successfully updated bike details: {}", command.bikeId());
     }
 
     private Bike loadBikeFromHistory(String bikeId) {

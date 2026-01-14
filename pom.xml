@@ -146,6 +146,11 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+        </dependency>
+
         <!-- Logstash encoder for JSON logging (ELK stack) -->
         <dependency>
             <groupId>net.logstash.logback</groupId>
@@ -172,12 +177,6 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>0.12.5</version>
             <scope>runtime</scope>
-        </dependency>
-        <!-- Logstash encoder for JSON logging (ELK stack) -->
-        <dependency>
-            <groupId>net.logstash.logback</groupId>
-            <artifactId>logstash-logback-encoder</artifactId>
-            <version>8.0</version>
         </dependency>
     </dependencies>
 

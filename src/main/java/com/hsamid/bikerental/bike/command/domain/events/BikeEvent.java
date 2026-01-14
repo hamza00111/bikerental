@@ -8,12 +8,8 @@ import java.time.LocalDateTime;
  * Sealed abstract class for all bike-related domain events.
  */
 public sealed abstract class BikeEvent extends DomainEvent
-        permits
-        BikeRegisteredEvent,
-        BikeMarkedForMaintenanceEvent,
-        BikeMaintenanceCompletedEvent,
-        BikeRetiredEvent,
-        BikeLocationUpdatedEvent {
+        permits BikeDetailsUpdatedEvent, BikeLocationUpdatedEvent, BikeMaintenanceCompletedEvent,
+        BikeMarkedForMaintenanceEvent, BikePricingUpdatedEvent, BikeRegisteredEvent, BikeRetiredEvent {
 
     /**
      * Constructor for creating new events (business logic).

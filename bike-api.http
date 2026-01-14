@@ -1,4 +1,25 @@
 ### Bike API - HTTP Requests
+###
+### This file contains HTTP requests for testing the Bike Command and Query APIs.
+###
+### REGISTER BIKE SCHEMA:
+### Required fields:
+###   - bikeType: MOUNTAIN | CITY | ELECTRIC
+###   - latitude: number (-90 to 90)
+###   - longitude: number (-180 to 180)
+###   - model: string (bike model name)
+###   - description: string (bike description)
+###   - pricePerHour: { amount: number, currency: string }
+###   - pricePerDay: { amount: number, currency: string }
+### Optional fields:
+###   - imageUrl: string (URL to bike image)
+###
+### Headers:
+###   - X-Correlation-ID: UUID for distributed tracing (optional, auto-generated if missing)
+###   - Idempotency-Key: UUID for idempotent requests (optional, recommended)
+###   - Content-Type: application/vnd.bikerental.bike-v1+json
+###   - Accept: application/vnd.bikerental.bike-v1+json
+###
 ### Base URL and common variables
 @baseUrl = http://localhost:8080
 @mediaTypeV1 = application/vnd.bikerental.bike-v1+json
@@ -8,7 +29,7 @@
 # BIKE COMMAND API (Write Operations)
 ###############################################
 
-### 1. Register a new bike
+### 1. Register a new bike (Mountain Bike)
 POST {{baseUrl}}/api/bikes
 Content-Type: {{mediaTypeV1}}
 Accept: {{mediaTypeV1}}
@@ -18,7 +39,18 @@ Idempotency-Key: {{$random.uuid}}
 {
   "bikeType": "MOUNTAIN",
   "latitude": 52.3676,
-  "longitude": 4.9041
+  "longitude": 4.9041,
+  "model": "Trek Mountain X5",
+  "description": "High-performance mountain bike with 21-speed gears and front suspension",
+  "pricePerHour": {
+    "amount": 5.50,
+    "currency": "EUR"
+  },
+  "pricePerDay": {
+    "amount": 35.00,
+    "currency": "EUR"
+  },
+  "imageUrl": "https://example.com/images/trek-mountain-x5.jpg"
 }
 
 ### 2. Register another bike (City Bike)
@@ -30,7 +62,18 @@ X-Correlation-ID: {{$uuid}}
 {
   "bikeType": "CITY",
   "latitude": 40.7128,
-  "longitude": -74.0060
+  "longitude": -74.0060,
+  "model": "Urban Cruiser 3000",
+  "description": "Comfortable city bike with basket and lights, perfect for daily commuting",
+  "pricePerHour": {
+    "amount": 3.00,
+    "currency": "USD"
+  },
+  "pricePerDay": {
+    "amount": 20.00,
+    "currency": "USD"
+  },
+  "imageUrl": "https://example.com/images/urban-cruiser.jpg"
 }
 
 ### 3. Register an Electric Bike
@@ -41,8 +84,19 @@ X-Correlation-ID: {{$uuid}}
 
 {
   "bikeType": "ELECTRIC",
-  "latitude": 51.5074,
-  "longitude": -0.1278
+  "latitude": 48.882,
+  "longitude": 2.478483,
+  "model": "E-Bolt 2026",
+  "description": "Electric bike with 50km range, pedal assist, and regenerative braking",
+  "pricePerHour": {
+    "amount": 10.00,
+    "currency": "EUR"
+  },
+  "pricePerDay": {
+    "amount": 50.00,
+    "currency": "EUR"
+  },
+  "imageUrl": "https://example.com/images/e-bolt-2024.jpg"
 }
 
 ### 4. Update bike location
@@ -70,41 +124,153 @@ DELETE {{baseUrl}}/api/bikes/eab209a8-6a07-4e81-ac23-570bc59f2d7e/retire
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
+### 9. Update bike details
+# Note: Replace bike-001 with actual bike ID from registration response
+PUT {{baseUrl}}/api/bikes/bike-001/details
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "model": "Trek Mountain Bike X5 Pro",
+  "description": "Updated: High-performance mountain bike with 24-speed gears, full suspension, and disc brakes",
+  "imageUrl": "https://example.com/images/bike-001-updated.jpg"
+}
+
+### 10. Update bike pricing (price increase)
+# Note: Replace bike-001 with actual bike ID from registration response
+PUT {{baseUrl}}/api/bikes/bike-001/pricing
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "pricePerHour": {
+    "amount": 6.50,
+    "currency": "EUR"
+  },
+  "pricePerDay": {
+    "amount": 40.00,
+    "currency": "EUR"
+  }
+}
+
+### 10b. Update bike pricing (different currency)
+PUT {{baseUrl}}/api/bikes/bike-001/pricing
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "pricePerHour": {
+    "amount": 7.00,
+    "currency": "USD"
+  },
+  "pricePerDay": {
+    "amount": 45.00,
+    "currency": "USD"
+  }
+}
+
 ###############################################
 # BIKE QUERY API (Read Operations)
 ###############################################
 
-### 9. Get all bikes
+### 11. Get all bikes
 GET {{baseUrl}}/api/bikes
 Accept: {{mediaTypeV1}}
 
-### 10. Get all available bikes
+### 12. Get all available bikes
 GET {{baseUrl}}/api/bikes?status=AVAILABLE
 Accept: {{mediaTypeV1}}
 
-### 11. Get all bikes in maintenance
+### 13. Get all bikes in maintenance
 GET {{baseUrl}}/api/bikes?status=MAINTENANCE
 Accept: {{mediaTypeV1}}
 
-### 12. Get a specific bike by ID
+### 14. Get a specific bike by ID
 GET {{baseUrl}}/api/bikes/bike-001
 Accept: {{mediaTypeV1}}
 
-### 13. Get another bike by ID
+### 15. Get another bike by ID
 GET {{baseUrl}}/api/bikes/bike-002
 Accept: {{mediaTypeV1}}
 
-### 14. Find bikes near Amsterdam
-GET {{baseUrl}}/api/bikes/nearby?lat=52.3676&lon=4.9041&radiusKm=10
+### 16. Find bikes near Amsterdam
+GET {{baseUrl}}/api/bikes/nearby?lat=52.3676&lon=4.9041
 Accept: {{mediaTypeV1}}
 
-### 15. Find bikes near New York City
+### 17. Find bikes near New York City
 GET {{baseUrl}}/api/bikes/nearby?lat=40.7128&lon=-74.0060&radiusKm=5
 Accept: {{mediaTypeV1}}
 
-### 16. Find bikes near London (default radius 5km)
+### 18. Find bikes near London (default radius 5km)
 GET {{baseUrl}}/api/bikes/nearby?lat=51.5074&lon=-0.1278
 Accept: {{mediaTypeV1}}
+
+### 19. Find nearby bikes with advanced filters (POST)
+# Search for MOUNTAIN bikes near Amsterdam, price 3-7 EUR/hour, within 10km
+POST {{baseUrl}}/api/bikes/nearby
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+
+{
+  "latitude": 52.3676,
+  "longitude": 4.9041,
+  "radiusKm": 10.0,
+  "bikeTypes": ["MOUNTAIN"],
+  "minPrice": 3.0,
+  "maxPrice": 7.0,
+  "minRating": 0.0
+}
+
+### 20. Find nearby bikes with multiple bike types
+# Search for MOUNTAIN or ELECTRIC bikes near Paris
+POST {{baseUrl}}/api/bikes/nearby
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+
+{
+  "latitude": 48.8566,
+  "longitude": 2.3522,
+  "radiusKm": 5.0,
+  "bikeTypes": ["MOUNTAIN", "ELECTRIC"],
+  "minPrice": null,
+  "maxPrice": null,
+  "minRating": null
+}
+
+### 21. Find nearby bikes with price filter only
+# Search for bikes near New York, max 5 USD/hour
+POST {{baseUrl}}/api/bikes/nearby
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+
+{
+  "latitude": 48.882,
+  "longitude": 2.478483,
+  "radiusKm": 500.0,
+  "bikeTypes": null,
+  "minPrice": null,
+  "maxPrice": null,
+  "minRating": null
+}
+
+### 22. Find nearby bikes with rating filter
+# Search for highly rated bikes (4+ stars) near London
+POST {{baseUrl}}/api/bikes/nearby
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+
+{
+  "latitude": 51.5074,
+  "longitude": -0.1278,
+  "radiusKm": 15.0,
+  "bikeTypes": null,
+  "minPrice": null,
+  "maxPrice": null,
+  "minRating": 4.0
+}
 
 ###############################################
 # Test Scenarios - Full Workflow
@@ -116,12 +282,23 @@ POST {{baseUrl}}/api/bikes
 Content-Type: {{mediaTypeV1}}
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: scenario-1-{{$timestamp}}
+Idempotency-Key: {{$uuid}}
 
 {
-  "bikeId": "bike-scenario-1",
   "bikeType": "MOUNTAIN",
   "latitude": 52.3676,
-  "longitude": 4.9041
+  "longitude": 4.9041,
+  "model": "Trail Blazer Pro",
+  "description": "Rugged mountain bike for off-road adventures",
+  "pricePerHour": {
+    "amount": 6.00,
+    "currency": "EUR"
+  },
+  "pricePerDay": {
+    "amount": 40.00,
+    "currency": "EUR"
+  },
+  "imageUrl": "https://example.com/images/trail-blazer.jpg"
 }
 
 ### Step 2: Verify bike was registered
@@ -152,6 +329,68 @@ GET {{baseUrl}}/api/bikes/bike-scenario-1
 Accept: {{mediaTypeV1}}
 
 ###############################################
+# Test Scenario 2: Complete Bike Lifecycle with Pricing Updates
+###############################################
+
+### Scenario 2 - Step 1: Register bike with initial pricing
+POST {{baseUrl}}/api/bikes
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: scenario-2-{{$timestamp}}
+Idempotency-Key: {{$uuid}}
+
+{
+  "bikeType": "ELECTRIC",
+  "latitude": 48.8566,
+  "longitude": 2.3522,
+  "model": "Lightning E-Bike",
+  "description": "Premium electric bike with extended battery life",
+  "pricePerHour": {
+    "amount": 10.00,
+    "currency": "EUR"
+  },
+  "pricePerDay": {
+    "amount": 60.00,
+    "currency": "EUR"
+  },
+  "imageUrl": "https://example.com/images/lightning-ebike.jpg"
+}
+
+### Scenario 2 - Step 2: Update bike details (add more description)
+# Note: Replace bike ID with the one from Step 1 response
+PUT {{baseUrl}}/api/bikes/REPLACE_WITH_BIKE_ID/details
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: scenario-2-{{$timestamp}}
+
+{
+  "model": "Lightning E-Bike Pro",
+  "description": "Premium electric bike with extended battery life, GPS tracking, and smartphone integration",
+  "imageUrl": "https://example.com/images/lightning-ebike-pro.jpg"
+}
+
+### Scenario 2 - Step 3: Update pricing (seasonal price increase)
+PUT {{baseUrl}}/api/bikes/REPLACE_WITH_BIKE_ID/pricing
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: scenario-2-{{$timestamp}}
+
+{
+  "pricePerHour": {
+    "amount": 12.00,
+    "currency": "EUR"
+  },
+  "pricePerDay": {
+    "amount": 70.00,
+    "currency": "EUR"
+  }
+}
+
+### Scenario 2 - Step 4: Verify all updates
+GET {{baseUrl}}/api/bikes/REPLACE_WITH_BIKE_ID
+Accept: {{mediaTypeV1}}
+
+###############################################
 # Error Cases
 ###############################################
 
@@ -162,10 +401,19 @@ Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 {
-  "bikeId": "bike-invalid-1",
   "bikeType": "CITY",
   "latitude": 95.0,
-  "longitude": 4.9041
+  "longitude": 4.9041,
+  "model": "City Bike",
+  "description": "Test bike with invalid latitude",
+  "pricePerHour": {
+    "amount": 3.00,
+    "currency": "EUR"
+  },
+  "pricePerDay": {
+    "amount": 20.00,
+    "currency": "EUR"
+  }
 }
 
 ### Error 2: Register bike with invalid coordinates (longitude < -180)
@@ -175,10 +423,19 @@ Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 {
-  "bikeId": "bike-invalid-2",
   "bikeType": "CITY",
   "latitude": 52.3676,
-  "longitude": -200.0
+  "longitude": -200.0,
+  "model": "City Bike",
+  "description": "Test bike with invalid longitude",
+  "pricePerHour": {
+    "amount": 3.00,
+    "currency": "EUR"
+  },
+  "pricePerDay": {
+    "amount": 20.00,
+    "currency": "EUR"
+  }
 }
 
 ### Error 3: Get non-existent bike
@@ -190,15 +447,37 @@ PUT {{baseUrl}}/api/bikes/bike-nonexistent/location?lon=4.9041&lat=52.3676
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
-### Error 5: Register duplicate bike (same ID)
+### Error 5: Missing required fields (no pricing)
 POST {{baseUrl}}/api/bikes
 Content-Type: {{mediaTypeV1}}
 Accept: {{mediaTypeV1}}
 X-Correlation-ID: {{$uuid}}
 
 {
-  "bikeId": "bike-001",
   "bikeType": "CITY",
   "latitude": 52.3676,
-  "longitude": 4.9041
+  "longitude": 4.9041,
+  "model": "Test Bike"
+}
+
+### Error 6: Invalid pricing (negative amount)
+POST {{baseUrl}}/api/bikes
+Content-Type: {{mediaTypeV1}}
+Accept: {{mediaTypeV1}}
+X-Correlation-ID: {{$uuid}}
+
+{
+  "bikeType": "ELECTRIC",
+  "latitude": 52.3676,
+  "longitude": 4.9041,
+  "model": "Invalid Pricing Bike",
+  "description": "Bike with negative pricing",
+  "pricePerHour": {
+    "amount": -5.00,
+    "currency": "EUR"
+  },
+  "pricePerDay": {
+    "amount": 25.00,
+    "currency": "EUR"
+  }
 }

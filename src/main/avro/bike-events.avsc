@@ -65,6 +65,24 @@
     ]
   },
   {
+    "type": "record",
+    "name": "Money",
+    "namespace": "com.hsamid.bikerental.avro",
+    "doc": "Money value with currency",
+    "fields": [
+      {
+        "name": "amount",
+        "type": "double",
+        "doc": "Amount of money"
+      },
+      {
+        "name": "currency",
+        "type": "string",
+        "doc": "Currency code (ISO 4217)"
+      }
+    ]
+  },
+  {
     "type": "enum",
     "name": "BikeType",
     "namespace": "com.hsamid.bikerental.avro",
@@ -96,6 +114,32 @@
         "name": "location",
         "type": "com.hsamid.bikerental.avro.Location",
         "doc": "Initial location of the bike"
+      },
+      {
+        "name": "model",
+        "type": "string",
+        "doc": "model of the bike"
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "doc": "description of the bike"
+      },
+      {
+        "name": "pricePerHour",
+        "type": "com.hsamid.bikerental.avro.Money",
+        "doc": "Price per hour of the bike"
+      },
+      {
+        "name": "pricePerDay",
+        "type": "com.hsamid.bikerental.avro.Money",
+        "doc": "Price per day of the bike"
+      },
+      {
+        "name": "imageUrl",
+        "type": ["null", "string"],
+        "default": null,
+        "doc": "URL to the bike image (optional)"
       }
     ]
   },
@@ -173,6 +217,68 @@
         "name": "newLocation",
         "type": "com.hsamid.bikerental.avro.Location",
         "doc": "Updated location of the bike"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "BikeDetailsUpdatedEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that bike details have been updated",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "bikeId",
+        "type": "string",
+        "doc": "Unique identifier for the bike"
+      },
+      {
+        "name": "model",
+        "type": "string",
+        "doc": "Updated model of the bike"
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "doc": "Updated description of the bike"
+      },
+      {
+        "name": "imageUrl",
+        "type": ["null", "string"],
+        "default": null,
+        "doc": "Updated URL to the bike image (optional)"
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "BikePricingUpdatedEvent",
+    "namespace": "com.hsamid.bikerental.avro.events",
+    "doc": "Event indicating that bike pricing has been updated",
+    "fields": [
+      {
+        "name": "metadata",
+        "type": "com.hsamid.bikerental.avro.EventMetadata",
+        "doc": "Common event metadata"
+      },
+      {
+        "name": "bikeId",
+        "type": "string",
+        "doc": "Unique identifier for the bike"
+      },
+      {
+        "name": "pricePerHour",
+        "type": "com.hsamid.bikerental.avro.Money",
+        "doc": "Updated price per hour"
+      },
+      {
+        "name": "pricePerDay",
+        "type": "com.hsamid.bikerental.avro.Money",
+        "doc": "Updated price per day"
       }
     ]
   }
