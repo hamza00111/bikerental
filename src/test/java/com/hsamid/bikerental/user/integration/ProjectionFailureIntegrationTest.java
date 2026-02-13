@@ -1,6 +1,7 @@
 package com.hsamid.bikerental.user.integration;
 
 import com.hsamid.bikerental.common.messaging.EventBus;
+import com.hsamid.bikerental.common.messaging.EventContext;
 import com.hsamid.bikerental.common.messaging.EventHandler;
 import com.hsamid.bikerental.common.messaging.dlq.DLQStatus;
 import com.hsamid.bikerental.common.valueobjects.user.UserRole;
@@ -307,6 +308,7 @@ class ProjectionFailureIntegrationTest {
 
     private UserRegisteredEvent createTestEvent() {
         String userId = "user-" + UUID.randomUUID();
+        EventContext.setCorrelationId("test-" + UUID.randomUUID());
         UserRegisteredEvent event = new UserRegisteredEvent(
                 userId,
                 "John",

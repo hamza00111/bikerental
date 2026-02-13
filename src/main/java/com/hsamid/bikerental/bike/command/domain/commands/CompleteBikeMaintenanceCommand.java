@@ -2,11 +2,25 @@ package com.hsamid.bikerental.bike.command.domain.commands;
 
 import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
 
+import java.util.UUID;
+
 public record CompleteBikeMaintenanceCommand(
         String bikeId,
         String correlationId,
-        String causationId
+        String causationId,
+        String commandId
 ) implements BikeCommand {
+
+    public CompleteBikeMaintenanceCommand {
+        if (commandId == null) {
+            commandId = UUID.randomUUID().toString();
+        }
+    }
+
+    @Override
+    public String getCommandId() {
+        return commandId;
+    }
 
     @Override
     public String getCorrelationId() {

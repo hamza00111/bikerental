@@ -32,6 +32,11 @@ public abstract class DomainEvent {
         this.occurredOn = LocalDateTime.now();
         this.eventVersion = 1;
         this.correlationId = EventContext.getCorrelationId();
+        if (this.correlationId == null) {
+            throw new IllegalStateException(
+                "correlationId must be set in EventContext before creating domain events. " +
+                "Ensure commands are dispatched through CommandBus.");
+        }
         this.causationId = EventContext.getCausationId();
     }
 

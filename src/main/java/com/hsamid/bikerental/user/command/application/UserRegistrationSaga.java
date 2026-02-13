@@ -41,8 +41,9 @@ public class UserRegistrationSaga implements EventHandler<UserEvent> {
 
         GenerateVerificationTokenCommand command = new GenerateVerificationTokenCommand(
             event.getUserId(),
-            event.getCorrelationId(),  // Maintain correlation across the workflow
-            event.getEventId()          // This event caused this command
+            event.getCorrelationId(),
+            event.getEventId(),
+            null
         );
 
         commandBus.dispatch(command);

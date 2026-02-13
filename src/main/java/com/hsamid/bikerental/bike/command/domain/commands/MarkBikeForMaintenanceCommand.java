@@ -1,10 +1,24 @@
 package com.hsamid.bikerental.bike.command.domain.commands;
 
+import java.util.UUID;
+
 public record MarkBikeForMaintenanceCommand(
         String bikeId,
         String correlationId,
-        String causationId
+        String causationId,
+        String commandId
 ) implements BikeCommand {
+
+    public MarkBikeForMaintenanceCommand {
+        if (commandId == null) {
+            commandId = UUID.randomUUID().toString();
+        }
+    }
+
+    @Override
+    public String getCommandId() {
+        return commandId;
+    }
 
     @Override
     public String getCorrelationId() {
