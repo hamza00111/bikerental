@@ -123,6 +123,7 @@ public class UserCommandController {
                 request.email(),
                 request.password(),
                 correlationId,
+                null,
                 null
         );
 

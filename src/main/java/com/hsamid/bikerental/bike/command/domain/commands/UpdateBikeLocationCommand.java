@@ -5,14 +5,27 @@ import com.hsamid.bikerental.bike.command.domain.exception.InvalidLocationExcept
 import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
 import com.hsamid.bikerental.common.valueobjects.bike.Location;
 
+import java.util.UUID;
+
 public record UpdateBikeLocationCommand(
         String bikeId,
         double longitude,
         double latitude,
         String correlationId,
-        String causationId
+        String causationId,
+        String commandId
 ) implements BikeCommand {
 
+    public UpdateBikeLocationCommand {
+        if (commandId == null) {
+            commandId = UUID.randomUUID().toString();
+        }
+    }
+
+    @Override
+    public String getCommandId() {
+        return commandId;
+    }
 
     @Override
     public String getCorrelationId() {

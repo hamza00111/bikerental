@@ -86,9 +86,7 @@ public class ResilientEventBus implements EventBus {
             // Set MDC context from event for tracing
             EventContext.setCorrelationId(event.getCorrelationId());
             EventContext.setAggregateId(event.getAggregateId());
-            if (event.getCausationId() != null) {
-                EventContext.setCausationId(event.getCausationId());
-            }
+            EventContext.setCausationId(event.getCausationId());
 
             // Log handler start
             MessageLogger.logEventHandlerStart(event, handler);

@@ -110,7 +110,7 @@ class EmailVerificationIntegrationTest {
         String correlationId = UUID.randomUUID().toString();
 
         RegisterUserCommand registerCommand = new RegisterUserCommand(
-                userId, firstName, lastName, email, password, correlationId, null
+                userId, firstName, lastName, email, password, correlationId, null, null
         );
 
         commandBus.dispatch(registerCommand);
@@ -171,7 +171,7 @@ class EmailVerificationIntegrationTest {
         // Given: Registered user
         String userId = UUID.randomUUID().toString();
         RegisterUserCommand registerCommand = new RegisterUserCommand(
-                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), List.of(UserRole.USER)
+                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), List.of(UserRole.USER), null
         );
         commandBus.dispatch(registerCommand);
 
@@ -216,7 +216,7 @@ class EmailVerificationIntegrationTest {
         // Given: Registered user
         String userId = UUID.randomUUID().toString();
         RegisterUserCommand registerCommand = new RegisterUserCommand(
-                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), null
+                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), null, null
         );
         commandBus.dispatch(registerCommand);
 
@@ -269,7 +269,7 @@ class EmailVerificationIntegrationTest {
         // Given: Registered and verified user
         String userId = UUID.randomUUID().toString();
         RegisterUserCommand registerCommand = new RegisterUserCommand(
-                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), null
+                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), null, null
         );
         commandBus.dispatch(registerCommand);
 
@@ -325,7 +325,7 @@ class EmailVerificationIntegrationTest {
         // Given: Registered and verified user
         String userId = UUID.randomUUID().toString();
         RegisterUserCommand registerCommand = new RegisterUserCommand(
-                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), null
+                userId, "John", "Doe", "john@example.com", "password", UUID.randomUUID().toString(), null, null
         );
         commandBus.dispatch(registerCommand);
 

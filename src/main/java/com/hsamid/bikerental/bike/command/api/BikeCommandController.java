@@ -108,6 +108,7 @@ public class BikeCommandController {
                 longitude,
                 latitude,
                 finalCorrelationId,
+                null,
                 null
         );
 
@@ -174,6 +175,7 @@ public class BikeCommandController {
                 Money.of(request.pricePerDay().amount(), request.pricePerDay().currency()),
                 request.imageUrl(),
                 correlationId,
+                null,
                 null
         );
 
@@ -232,6 +234,7 @@ public class BikeCommandController {
         MarkBikeForMaintenanceCommand command = new MarkBikeForMaintenanceCommand(
                 bikeId,
                 finalCorrelationId,
+                null,
                 null
         );
 
@@ -270,6 +273,7 @@ public class BikeCommandController {
         CompleteBikeMaintenanceCommand command = new CompleteBikeMaintenanceCommand(
                 bikeId,
                 finalCorrelationId,
+                null,
                 null
         );
 
@@ -307,6 +311,7 @@ public class BikeCommandController {
         RetireBikeCommand command = new RetireBikeCommand(
                 bikeId,
                 finalCorrelationId,
+                null,
                 null
         );
 
@@ -348,6 +353,7 @@ public class BikeCommandController {
                 request.description(),
                 request.imageUrl(),
                 finalCorrelationId,
+                null,
                 null
         );
 
@@ -388,6 +394,7 @@ public class BikeCommandController {
                 Money.of(request.pricePerHour().amount(), request.pricePerHour().currency()),
                 Money.of(request.pricePerDay().amount(), request.pricePerDay().currency()),
                 finalCorrelationId,
+                null,
                 null
         );
 

@@ -4,10 +4,8 @@ import com.hsamid.bikerental.common.valueobjects.Money;
 import com.hsamid.bikerental.common.valueobjects.bike.BikeType;
 import com.hsamid.bikerental.common.valueobjects.bike.Location;
 
-/**
- * Command to register a new bike in the system.
- * This is the intent to add a bike to the inventory.
- */
+import java.util.UUID;
+
 public record RegisterBikeCommand(
         String bikeId,
         BikeType bikeType,
@@ -18,8 +16,20 @@ public record RegisterBikeCommand(
         Money pricePerDay,
         String imageUrl,
         String correlationId,
-        String causationId
+        String causationId,
+        String commandId
 ) implements BikeCommand {
+
+    public RegisterBikeCommand {
+        if (commandId == null) {
+            commandId = UUID.randomUUID().toString();
+        }
+    }
+
+    @Override
+    public String getCommandId() {
+        return commandId;
+    }
 
     @Override
     public String getCorrelationId() {

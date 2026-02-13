@@ -9,6 +9,15 @@ import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
 public interface Command {
 
     /**
+     * Unique identifier for this command instance.
+     * Used as causationId on events produced by this command,
+     * enabling full causation chain tracing.
+     *
+     * @return the command ID (must not be null)
+     */
+    String getCommandId();
+
+    /**
      * Get the aggregate ID this command targets.
      * Useful for routing, logging, and correlation.
      *
@@ -25,9 +34,9 @@ public interface Command {
     String getCorrelationId();
 
     /**
-     * Get the causation ID - the event ID that caused this command.
+     * Get the causation ID - the event or command ID that caused this command.
      * Null for commands initiated by users (from REST API).
-     * Set when an event handler dispatches a command (saga pattern).
+     * Set to the triggering event's ID when an event handler dispatches a command (saga pattern).
      *
      * @return the causation ID (null for user-initiated commands)
      */

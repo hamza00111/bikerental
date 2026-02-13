@@ -4,6 +4,7 @@ import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
 import com.hsamid.bikerental.common.valueobjects.user.UserRole;
 
 import java.util.List;
+import java.util.UUID;
 
 public record RegisterUserCommand(
     String userId,
@@ -12,12 +13,24 @@ public record RegisterUserCommand(
     String email,
     String password,
     String correlationId,
-    List<UserRole> roles
+    List<UserRole> roles,
+    String commandId
 ) implements UserCommand {
+
+    public RegisterUserCommand {
+        if (commandId == null) {
+            commandId = UUID.randomUUID().toString();
+        }
+    }
 
     @Override
     public String userId() {
         return userId;
+    }
+
+    @Override
+    public String getCommandId() {
+        return commandId;
     }
 
     @Override

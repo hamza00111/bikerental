@@ -2,15 +2,29 @@ package com.hsamid.bikerental.user.command.domain.commands;
 
 import com.hsamid.bikerental.common.domain.exception.InvalidCommandException;
 
+import java.util.UUID;
+
 public record ResendVerificationEmailCommand(
     String userId,
     String correlationId,
-    String causationId
+    String causationId,
+    String commandId
 ) implements UserCommand {
+
+    public ResendVerificationEmailCommand {
+        if (commandId == null) {
+            commandId = UUID.randomUUID().toString();
+        }
+    }
 
     @Override
     public String userId() {
         return userId;
+    }
+
+    @Override
+    public String getCommandId() {
+        return commandId;
     }
 
     @Override

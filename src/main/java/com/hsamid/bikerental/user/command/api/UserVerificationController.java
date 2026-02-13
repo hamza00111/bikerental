@@ -43,7 +43,7 @@ public class UserVerificationController {
 
         try {
             VerifyEmailCommand command = new VerifyEmailCommand(
-                userId, token, correlationId, null
+                userId, token, correlationId, null, null
             );
 
             commandBus.dispatch(command);
@@ -84,7 +84,7 @@ public class UserVerificationController {
         }
 
         ResendVerificationEmailCommand command = new ResendVerificationEmailCommand(
-            request.userId(), correlationId, null
+            request.userId(), correlationId, null, null
         );
 
         commandBus.dispatch(command);
